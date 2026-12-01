@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/services/local_storage_service.dart';
+import '../../../../core/sync/sync_revision_provider.dart';
 import '../../../../injection/dependency_injection.dart';
 import '../../domain/entities/baby_entity.dart';
 
@@ -8,8 +9,17 @@ import '../../domain/entities/baby_entity.dart';
 class BabyNotifier extends AsyncNotifier<List<BabyEntity>> {
   @override
   Future<List<BabyEntity>> build() async {
+    ref.watch(syncRevisionProvider);
     final userId = await LocalStorageService.getCurrentUserId();
     if (userId == null) return [];
+
+    // Pastikan data lintas device sudah ditarik sebelum membaca Hive.
+    try {
+      await ref.read(syncManagerProvider).pullAll(userId);
+    } catch (_) {
+      // Offline/gagal pull: tetap tampilkan data lokal yang ada.
+    }
+
     return ref.read(getBabiesUseCaseProvider).execute(userId);
   }
 

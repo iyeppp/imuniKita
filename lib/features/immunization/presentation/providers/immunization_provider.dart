@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/sync/sync_revision_provider.dart';
 import '../../../../core/utils/notification_helper.dart';
 import '../../../../injection/dependency_injection.dart';
 import '../../domain/entities/vaccine_schedule_entity.dart';
@@ -10,6 +11,7 @@ class ImmunizationNotifier
     extends FamilyAsyncNotifier<List<VaccineScheduleEntity>, String> {
   @override
   Future<List<VaccineScheduleEntity>> build(String arg) async {
+    ref.watch(syncRevisionProvider);
     final repository = ref.read(immunizationRepositoryProvider);
     final schedules = await repository.getSchedulesByBaby(arg);
     if (schedules.isNotEmpty) {

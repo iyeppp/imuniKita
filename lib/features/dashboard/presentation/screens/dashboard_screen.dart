@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/app_router.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/services/local_storage_service.dart';
+import '../../../../core/sync/sync_revision_provider.dart';
 import '../../../../core/utils/age_calculator.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../widgets/app_bottom_nav_bar.dart';
@@ -15,6 +17,7 @@ import '../../../../widgets/loading_overlay.dart';
 import '../../../../widgets/section_header.dart';
 import '../../../../widgets/status_badge.dart';
 import '../../../../widgets/vaccine_card.dart';
+import '../../../../injection/dependency_injection.dart';
 import '../../../baby_profile/presentation/providers/active_baby_provider.dart';
 import '../../../baby_profile/presentation/providers/baby_provider.dart';
 import '../../../immunization/domain/entities/vaccine_schedule_entity.dart';
@@ -60,7 +63,15 @@ class DashboardScreen extends ConsumerWidget {
 
             return RefreshIndicator(
               onRefresh: () async {
-                ref.invalidate(babyNotifierProvider);
+                final uid = await LocalStorageService.getCurrentUserId();
+                if (uid != null && uid.isNotEmpty) {
+                  final pulled = await ref
+                      .read(syncManagerProvider)
+                      .pullAll(uid, force: true);
+                  if (pulled) {
+                    ref.read(syncRevisionProvider.notifier).state++;
+                  }
+                }
               },
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -438,7 +449,12 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildGrowthMetric(BuildContext context, String label, String value, IconData icon) {
+  Widget _buildGrowthMetric(
+    BuildContext context,
+    String label,
+    String value,
+    IconData icon,
+  ) {
     return Column(
       children: [
         Icon(icon, color: AppColors.coral, size: 28),

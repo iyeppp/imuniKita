@@ -26,31 +26,36 @@ class SyncManager {
     HealthJournalRemoteDatasource? journalRemote,
     QuizScoreRemoteDatasource? quizRemote,
     SyncQueue? syncQueue,
-  })  : _babyLocal = babyLocal ?? const BabyLocalDatasource(),
-        _babyRemote = babyRemote ??
-            (FirebaseBootstrap.isInitialized
-                ? FirebaseBabyRemoteDatasource()
-                : null),
-        _vaccineLocal = vaccineLocal ?? const VaccineLocalDatasource(),
-        _vaccineRemote = vaccineRemote ??
-            (FirebaseBootstrap.isInitialized
-                ? FirebaseVaccineRemoteDatasource()
-                : null),
-        _growthLocal = growthLocal ?? const GrowthLocalDatasource(),
-        _growthRemote = growthRemote ??
-            (FirebaseBootstrap.isInitialized
-                ? FirebaseGrowthRemoteDatasource()
-                : null),
-        _journalLocal = journalLocal ?? const HealthJournalLocalDatasource(),
-        _journalRemote = journalRemote ??
-            (FirebaseBootstrap.isInitialized
-                ? FirebaseHealthJournalRemoteDatasource()
-                : null),
-        _quizRemote = quizRemote ??
-            (FirebaseBootstrap.isInitialized
-                ? FirebaseQuizScoreRemoteDatasource()
-                : null),
-        _syncQueue = syncQueue ?? SyncQueue();
+  }) : _babyLocal = babyLocal ?? const BabyLocalDatasource(),
+       _babyRemote =
+           babyRemote ??
+           (FirebaseBootstrap.isInitialized
+               ? FirebaseBabyRemoteDatasource()
+               : null),
+       _vaccineLocal = vaccineLocal ?? const VaccineLocalDatasource(),
+       _vaccineRemote =
+           vaccineRemote ??
+           (FirebaseBootstrap.isInitialized
+               ? FirebaseVaccineRemoteDatasource()
+               : null),
+       _growthLocal = growthLocal ?? const GrowthLocalDatasource(),
+       _growthRemote =
+           growthRemote ??
+           (FirebaseBootstrap.isInitialized
+               ? FirebaseGrowthRemoteDatasource()
+               : null),
+       _journalLocal = journalLocal ?? const HealthJournalLocalDatasource(),
+       _journalRemote =
+           journalRemote ??
+           (FirebaseBootstrap.isInitialized
+               ? FirebaseHealthJournalRemoteDatasource()
+               : null),
+       _quizRemote =
+           quizRemote ??
+           (FirebaseBootstrap.isInitialized
+               ? FirebaseQuizScoreRemoteDatasource()
+               : null),
+       _syncQueue = syncQueue ?? SyncQueue();
 
   final BabyLocalDatasource _babyLocal;
   final BabyRemoteDatasource? _babyRemote;
@@ -63,14 +68,32 @@ class SyncManager {
   final QuizScoreRemoteDatasource? _quizRemote;
   final SyncQueue _syncQueue;
 
+  static const Duration _pullCooldown = Duration(seconds: 5);
+  String? _lastPulledUid;
+  DateTime? _lastPulledAt;
+
   /// Menguras (drain) outbox queue lokal ke cloud.
   Future<int> pushPendingMutations() async {
     return _syncQueue.drain();
   }
 
   /// Menarik (pull) seluruh data domain pengguna dari Firestore ke Hive.
-  Future<void> pullAll(String uid) async {
-    if (uid.isEmpty) return;
+  ///
+  /// Mengembalikan `true` bila pull benar-benar dijalankan. Pemanggilan
+  /// berulang dalam waktu singkat dilewati agar login tidak memicu beberapa
+  /// pull sekaligus (build + listener auth + aksi login).
+  Future<bool> pullAll(String uid, {bool force = false}) async {
+    if (uid.isEmpty) return false;
+
+    final now = DateTime.now();
+    if (!force &&
+        _lastPulledUid == uid &&
+        _lastPulledAt != null &&
+        now.difference(_lastPulledAt!) < _pullCooldown) {
+      return false;
+    }
+    _lastPulledUid = uid;
+    _lastPulledAt = now;
 
     try {
       // 1.
@@ -81,8 +104,9 @@ class SyncManager {
       if (babyRemoteDs != null) {
         final remoteBabies = await babyRemoteDs.getAll(uid);
         for (final remoteBaby in remoteBabies) {
-          final isPendingDelete =
-              await _syncQueue.hasPendingDeleteFor(remoteBaby.babyId);
+          final isPendingDelete = await _syncQueue.hasPendingDeleteFor(
+            remoteBaby.babyId,
+          );
           if (isPendingDelete) continue;
 
           final localBaby = await _babyLocal.getById(remoteBaby.babyId);
@@ -99,17 +123,24 @@ class SyncManager {
         // 3.
         final vRemoteDs = _vaccineRemote;
         if (vRemoteDs != null) {
-          final remoteSchedules = await vRemoteDs.getSchedules(uid, baby.babyId);
+          final remoteSchedules = await vRemoteDs.getSchedules(
+            uid,
+            baby.babyId,
+          );
           for (final remoteSchedule in remoteSchedules) {
-            final isPendingDelete = await _syncQueue
-                .hasPendingDeleteFor(remoteSchedule.scheduleId);
+            final isPendingDelete = await _syncQueue.hasPendingDeleteFor(
+              remoteSchedule.scheduleId,
+            );
             if (isPendingDelete) continue;
 
-            final localSchedule =
-                await _vaccineLocal.getById(remoteSchedule.scheduleId);
+            final localSchedule = await _vaccineLocal.getById(
+              remoteSchedule.scheduleId,
+            );
             if (localSchedule == null ||
                 _isRemoteNewer(
-                    remoteSchedule.updatedAt, localSchedule.updatedAt)) {
+                  remoteSchedule.updatedAt,
+                  localSchedule.updatedAt,
+                )) {
               await _vaccineLocal.saveAll([remoteSchedule]);
             }
           }
@@ -118,11 +149,11 @@ class SyncManager {
         // 4.
         final gRemoteDs = _growthRemote;
         if (gRemoteDs != null) {
-          final remoteRecords =
-              await gRemoteDs.getRecords(uid, baby.babyId);
+          final remoteRecords = await gRemoteDs.getRecords(uid, baby.babyId);
           for (final remoteRecord in remoteRecords) {
-            final isPendingDelete = await _syncQueue
-                .hasPendingDeleteFor(remoteRecord.recordId);
+            final isPendingDelete = await _syncQueue.hasPendingDeleteFor(
+              remoteRecord.recordId,
+            );
             if (isPendingDelete) continue;
 
             final localRecords = await _growthLocal.getByBaby(baby.babyId);
@@ -134,8 +165,7 @@ class SyncManager {
               }
             }
             if (localRecord == null ||
-                _isRemoteNewer(
-                    remoteRecord.updatedAt, localRecord.updatedAt)) {
+                _isRemoteNewer(remoteRecord.updatedAt, localRecord.updatedAt)) {
               await _growthLocal.put(remoteRecord);
             }
           }
@@ -144,18 +174,21 @@ class SyncManager {
         // 5.
         final jRemoteDs = _journalRemote;
         if (jRemoteDs != null) {
-          final remoteJournals =
-              await jRemoteDs.getJournals(uid, baby.babyId);
+          final remoteJournals = await jRemoteDs.getJournals(uid, baby.babyId);
           for (final remoteJournal in remoteJournals) {
-            final isPendingDelete = await _syncQueue
-                .hasPendingDeleteFor(remoteJournal.journalId);
+            final isPendingDelete = await _syncQueue.hasPendingDeleteFor(
+              remoteJournal.journalId,
+            );
             if (isPendingDelete) continue;
 
-            final localJournal =
-                await _journalLocal.getById(remoteJournal.journalId);
+            final localJournal = await _journalLocal.getById(
+              remoteJournal.journalId,
+            );
             if (localJournal == null ||
                 _isRemoteNewer(
-                    remoteJournal.updatedAt, localJournal.updatedAt)) {
+                  remoteJournal.updatedAt,
+                  localJournal.updatedAt,
+                )) {
               await _journalLocal.put(remoteJournal);
             }
           }
@@ -167,8 +200,9 @@ class SyncManager {
       if (qRemoteDs != null) {
         final remoteScores = await qRemoteDs.getScores(uid);
         for (final remoteScore in remoteScores) {
-          final isPendingDelete =
-              await _syncQueue.hasPendingDeleteFor(remoteScore.quizId);
+          final isPendingDelete = await _syncQueue.hasPendingDeleteFor(
+            remoteScore.quizId,
+          );
           if (isPendingDelete) continue;
 
           // Simpan ke remote / local jika perlu
@@ -179,6 +213,7 @@ class SyncManager {
         debugPrint('SyncManager: Error saat pullAll($uid): $e');
       }
     }
+    return true;
   }
 
   bool _isRemoteNewer(DateTime? remoteTime, DateTime? localTime) {

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/sync/sync_revision_provider.dart';
 import '../../../../injection/dependency_injection.dart';
 import '../../domain/entities/health_journal_entity.dart';
 
@@ -8,6 +9,7 @@ class JournalNotifier
     extends FamilyAsyncNotifier<List<HealthJournalEntity>, String> {
   @override
   Future<List<HealthJournalEntity>> build(String arg) {
+    ref.watch(syncRevisionProvider);
     return ref.read(getHealthJournalsUseCaseProvider).execute(arg);
   }
 

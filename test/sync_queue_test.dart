@@ -3,8 +3,61 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:imunikita/core/sync/sync_manager.dart';
 import 'package:imunikita/core/sync/sync_outbox_model.dart';
 import 'package:imunikita/core/sync/sync_queue.dart';
+import 'package:imunikita/features/baby_profile/data/datasources/baby_local_datasource.dart';
+import 'package:imunikita/features/baby_profile/data/datasources/baby_remote_datasource.dart';
 import 'package:imunikita/features/baby_profile/data/models/baby_model.dart';
 import 'package:imunikita/hive_registrar.g.dart';
+
+class _FakeBabyRemote implements BabyRemoteDatasource {
+  _FakeBabyRemote(this.babies);
+
+  final List<BabyModel> babies;
+
+  @override
+  Future<List<BabyModel>> getAll(String uid) async => babies;
+
+  @override
+  Future<BabyModel?> getById(String uid, String babyId) async {
+    for (final baby in babies) {
+      if (baby.babyId == babyId) return baby;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> upsert(String uid, BabyModel baby) async {}
+
+  @override
+  Future<void> delete(String uid, String babyId) async {}
+}
+
+class _MemoryBabyLocal extends BabyLocalDatasource {
+  final Map<String, BabyModel> store = {};
+
+  @override
+  Future<List<BabyModel>> getByUser(String userId) async =>
+      store.values.where((baby) => baby.userId == userId).toList();
+
+  @override
+  Future<BabyModel?> getById(String babyId) async => store[babyId];
+
+  @override
+  Future<BabyModel> add(BabyModel model) async {
+    store[model.babyId] = model;
+    return model;
+  }
+
+  @override
+  Future<void> delete(String babyId) async {
+    store.remove(babyId);
+  }
+
+  @override
+  Future<BabyModel> update(BabyModel model) async {
+    store[model.babyId] = model;
+    return model;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -76,31 +129,34 @@ void main() {
       expect(await queue.pendingCount, equals(0));
     });
 
-    test('drain menambah attempts bila handler gagal dan menyimpan dalam outbox', () async {
-      final queue = SyncQueue(
-        box: outboxBox,
-        maxAttempts: 3,
-        handler: (op) async {
-          throw Exception('Simulasi gagal jaringan');
-        },
-      );
+    test(
+      'drain menambah attempts bila handler gagal dan menyimpan dalam outbox',
+      () async {
+        final queue = SyncQueue(
+          box: outboxBox,
+          maxAttempts: 3,
+          handler: (op) async {
+            throw Exception('Simulasi gagal jaringan');
+          },
+        );
 
-      await queue.enqueue(
-        op: 'upsert',
-        path: 'users/uid123/babies/b1',
-        entityId: 'b1',
-        payload: {'namaAnak': 'Ahmad'},
-      );
+        await queue.enqueue(
+          op: 'upsert',
+          path: 'users/uid123/babies/b1',
+          entityId: 'b1',
+          payload: {'namaAnak': 'Ahmad'},
+        );
 
-      final count = await queue.drain();
+        final count = await queue.drain();
 
-      expect(count, equals(0));
-      expect(await queue.pendingCount, equals(1));
+        expect(count, equals(0));
+        expect(await queue.pendingCount, equals(1));
 
-      final item = outboxBox.values.first;
-      expect(item.attempts, equals(1));
-      expect(item.lastError, contains('Simulasi gagal jaringan'));
-    });
+        final item = outboxBox.values.first;
+        expect(item.attempts, equals(1));
+        expect(item.lastError, contains('Simulasi gagal jaringan'));
+      },
+    );
 
     test('hasPendingDeleteFor mengembalikan true untuk entitas yang ditandai delete', () async {
       final queue = SyncQueue(box: outboxBox, handler: (op) async {});
@@ -120,26 +176,57 @@ void main() {
   });
 
   group('B5-5 & B5-7 SyncManager Conflict & Pull Tests', () {
-    test('pullAll mengabaikan entitas yang memiliki antrean delete di outbox', () async {
-      final queue = SyncQueue(box: outboxBox, handler: (op) async {});
+    test(
+      'pullAll mengabaikan entitas yang memiliki antrean delete di outbox',
+      () async {
+        final queue = SyncQueue(box: outboxBox, handler: (op) async {});
 
-      // Tandai b1 sebagai pending delete di outbox lokal
-      await queue.enqueue(
-        op: 'delete',
-        path: 'users/uid123/babies/b1',
-        entityId: 'b1',
-      );
+        // Tandai b1 sebagai pending delete di outbox lokal
+        await queue.enqueue(
+          op: 'delete',
+          path: 'users/uid123/babies/b1',
+          entityId: 'b1',
+        );
 
-      final manager = SyncManager(
-        syncQueue: queue,
-        babyRemote: null, // remote null atau mock
-      );
+        final manager = SyncManager(
+          syncQueue: queue,
+          babyRemote: null, // remote null atau mock
+        );
 
-      // Jalankan pullAll
-      await manager.pullAll('uid123');
+        // Jalankan pullAll
+        await manager.pullAll('uid123');
 
-      // B1 tidak boleh ada di lokal karena ada antrean delete
-      expect(babyBox.containsKey('b1'), isFalse);
-    });
+        // B1 tidak boleh ada di lokal karena ada antrean delete
+        expect(babyBox.containsKey('b1'), isFalse);
+      },
+    );
+
+    test(
+      'pullAll menyalin bayi dari cloud ke Hive saat device baru login',
+      () async {
+        final local = _MemoryBabyLocal();
+        final manager = SyncManager(
+          babyLocal: local,
+          babyRemote: _FakeBabyRemote([
+            BabyModel(
+              babyId: 'b1',
+              userId: 'uid123',
+              namaAnak: 'Aira',
+              tanggalLahir: DateTime(2026, 1, 1),
+              jenisKelamin: 'Perempuan',
+              createdAt: DateTime(2026, 1, 1),
+              updatedAt: DateTime(2026, 1, 2),
+            ),
+          ]),
+          syncQueue: SyncQueue(box: outboxBox, handler: (op) async {}),
+        );
+
+        final pulled = await manager.pullAll('uid123');
+
+        expect(pulled, isTrue);
+        expect(local.store.containsKey('b1'), isTrue);
+        expect(await manager.pullAll('uid123'), isFalse);
+      },
+    );
   });
 }
