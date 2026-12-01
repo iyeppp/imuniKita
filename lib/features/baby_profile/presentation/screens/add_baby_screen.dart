@@ -180,272 +180,272 @@ class _AddBabyScreenState extends ConsumerState<AddBabyScreen> {
       },
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Kembali',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.canPop()
-              ? context.pop()
-              : context.go(AppRoutes.dashboard),
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Kembali',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.canPop()
+                ? context.pop()
+                : context.go(AppRoutes.dashboard),
+          ),
+          title: Text(
+            'Tambah Profil Bayi',
+            style: GoogleFonts.baloo2(fontWeight: FontWeight.w700),
+          ),
         ),
-        title: Text(
-          'Tambah Profil Bayi',
-          style: GoogleFonts.baloo2(fontWeight: FontWeight.w700),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Lengkapi data buah hati Anda',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Lengkapi data buah hati Anda',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: context.secondaryTextColor,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
+                  const SizedBox(height: 24),
 
-                // ── Avatar + upload foto ─────────────────────────────────
-                Center(
-                  child: Stack(
-                    children: [
-                      CircleAvatar(
-                        radius: 52,
-                        backgroundColor: AppColors.primaryLighter,
-                        backgroundImage: _fotoProfilPath != null
-                            ? FileImage(File(_fotoProfilPath!))
-                            : null,
-                        child: _fotoProfilPath == null
-                            ? const Icon(
-                                Icons.child_care_rounded,
-                                size: 48,
+                  // ── Avatar + upload foto ─────────────────────────────────
+                  Center(
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 52,
+                          backgroundColor: AppColors.primaryLighter,
+                          backgroundImage: _fotoProfilPath != null
+                              ? FileImage(File(_fotoProfilPath!))
+                              : null,
+                          child: _fotoProfilPath == null
+                              ? const Icon(
+                                  Icons.child_care_rounded,
+                                  size: 48,
+                                  color: AppColors.primary,
+                                )
+                              : null,
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: GestureDetector(
+                            onTap: _pickPhoto,
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
                                 color: AppColors.primary,
-                              )
-                            : null,
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: GestureDetector(
-                          onTap: _pickPhoto,
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
-                              border: Border.all(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppColors.darkText,
+                                  width: 2,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.camera_alt_rounded,
+                                size: 18,
                                 color: AppColors.darkText,
-                                width: 2,
                               ),
                             ),
-                            child: const Icon(
-                              Icons.camera_alt_rounded,
-                              size: 18,
-                              color: AppColors.darkText,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Center(
-                  child: TextButton(
-                    onPressed: _pickPhoto,
-                    child: Text(
-                      'Unggah Foto Profil',
-                      style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // ── Nama Anak ─────────────────────────────────────────────
-                CustomTextField(
-                  label: 'Nama Anak',
-                  controller: _nameController,
-                  hint: 'Nama Lengkap Anak',
-                  keyboardType: TextInputType.name,
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Nama anak wajib diisi'
-                      : null,
-                ),
-                const SizedBox(height: 16),
-
-                // ── Tanggal Lahir ─────────────────────────────────────────
-                Text(
-                  'Tanggal Lahir',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.darkText,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                GestureDetector(
-                  onTap: _pickBirthDate,
-                  child: InputDecorator(
-                    decoration: InputDecoration(
-                      hintText: 'Pilih tanggal lahir',
-                      suffixIcon: const Icon(
-                        Icons.calendar_month_rounded,
-                        color: AppColors.darkText,
-                      ),
-                      errorText: _showDateError
-                          ? 'Tanggal lahir wajib dipilih'
-                          : null,
-                    ),
-                    child: Text(
-                      _tanggalLahir != null
-                          ? DateFormatter.formatLong(_tanggalLahir!)
-                          : 'Pilih tanggal lahir',
-                      style: GoogleFonts.poppins(
-                        color: _tanggalLahir != null
-                            ? AppColors.darkText
-                            : AppColors.textHint,
-                      ),
-                    ),
-                  ),
-                ),
-                if (_tanggalLahir != null) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLighter,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.cake_rounded,
-                          size: 18,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Usia saat ini: ${AgeCalculator.label(_tanggalLahir!)}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.darkText,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-                const SizedBox(height: 16),
-
-                // ── Jenis Kelamin ─────────────────────────────────────────
-                Text(
-                  'Jenis Kelamin',
-                  style: GoogleFonts.poppins(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.darkText,
+                  const SizedBox(height: 8),
+                  Center(
+                    child: TextButton(
+                      onPressed: _pickPhoto,
+                      child: Text(
+                        'Unggah Foto Profil',
+                        style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _GenderOption(
-                        label: 'Laki-laki',
-                        icon: Icons.male_rounded,
-                        selected: _jenisKelamin == BabyGender.laki,
-                        onTap: () => _selectGender(BabyGender.laki),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _GenderOption(
-                        label: 'Perempuan',
-                        icon: Icons.female_rounded,
-                        selected: _jenisKelamin == BabyGender.perempuan,
-                        onTap: () => _selectGender(BabyGender.perempuan),
-                      ),
-                    ),
-                  ],
-                ),
-                if (_showGenderError) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 16),
+
+                  // ── Nama Anak ─────────────────────────────────────────────
+                  CustomTextField(
+                    label: 'Nama Anak',
+                    controller: _nameController,
+                    hint: 'Nama Lengkap Anak',
+                    keyboardType: TextInputType.name,
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Nama anak wajib diisi'
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+
+                  // ── Tanggal Lahir ─────────────────────────────────────────
                   Text(
-                    'Jenis kelamin wajib dipilih',
+                    'Tanggal Lahir',
                     style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: AppColors.error,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: context.primaryTextColor,
                     ),
                   ),
-                ],
-                const SizedBox(height: 32),
-
-                // ── Tombol Simpan ─────────────────────────────────────────
-                Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: _isLoading
-                        ? null
-                        : const [
-                            BoxShadow(
-                              color: AppColors.darkText,
-                              offset: Offset(3, 3),
-                              blurRadius: 0,
-                            ),
-                          ],
-                  ),
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _handleSave,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      side: const BorderSide(
-                        color: AppColors.darkText,
-                        width: 2,
+                  const SizedBox(height: 6),
+                  GestureDetector(
+                    onTap: _pickBirthDate,
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        hintText: 'Pilih tanggal lahir',
+                        suffixIcon: Icon(
+                          Icons.calendar_month_rounded,
+                          color: context.primaryTextColor,
+                        ),
+                        errorText: _showDateError
+                            ? 'Tanggal lahir wajib dipilih'
+                            : null,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      disabledBackgroundColor: AppColors.primary.withValues(
-                        alpha: 0.6,
+                      child: Text(
+                        _tanggalLahir != null
+                            ? DateFormatter.formatLong(_tanggalLahir!)
+                            : 'Pilih tanggal lahir',
+                        style: GoogleFonts.poppins(
+                          color: _tanggalLahir != null
+                              ? context.primaryTextColor
+                              : context.hintTextColor,
+                        ),
                       ),
                     ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 24,
-                            width: 24,
-                            child: CircularProgressIndicator(
-                              color: AppColors.darkText,
-                              strokeWidth: 2.5,
-                            ),
-                          )
-                        : Text(
-                            'Simpan Profil',
+                  ),
+                  if (_tanggalLahir != null) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLighter,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.cake_rounded,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Usia saat ini: ${AgeCalculator.label(_tanggalLahir!)}',
                             style: GoogleFonts.poppins(
-                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                               color: AppColors.darkText,
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+
+                  // ── Jenis Kelamin ─────────────────────────────────────────
+                  Text(
+                    'Jenis Kelamin',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: context.primaryTextColor,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-              ],
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _GenderOption(
+                          label: 'Laki-laki',
+                          icon: Icons.male_rounded,
+                          selected: _jenisKelamin == BabyGender.laki,
+                          onTap: () => _selectGender(BabyGender.laki),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _GenderOption(
+                          label: 'Perempuan',
+                          icon: Icons.female_rounded,
+                          selected: _jenisKelamin == BabyGender.perempuan,
+                          onTap: () => _selectGender(BabyGender.perempuan),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_showGenderError) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Jenis kelamin wajib dipilih',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 32),
+
+                  // ── Tombol Simpan ─────────────────────────────────────────
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: _isLoading
+                          ? null
+                          : const [
+                              BoxShadow(
+                                color: AppColors.darkText,
+                                offset: Offset(3, 3),
+                                blurRadius: 0,
+                              ),
+                            ],
+                    ),
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _handleSave,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        side: const BorderSide(
+                          color: AppColors.darkText,
+                          width: 2,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        disabledBackgroundColor: AppColors.primary.withValues(
+                          alpha: 0.6,
+                        ),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 24,
+                              width: 24,
+                              child: CircularProgressIndicator(
+                                color: AppColors.darkText,
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : Text(
+                              'Simpan Profil',
+                              style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.bold,
+                                color: AppColors.darkText,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 /// Toggle kartu pilihan jenis kelamin (L/P) bergaya neo-brutalist konsisten dengan tombol lain di aplikasi (border tebal + drop shadow tegas saat aktif).

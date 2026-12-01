@@ -299,7 +299,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.tealDark,
+                      color: context.primaryTextColor,
                     ),
                   ),
                 ),
@@ -365,7 +365,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: AppColors.darkText,
+                color: context.primaryTextColor,
               ),
             ),
           ],
@@ -374,7 +374,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             soal.penjelasan,
             style: GoogleFonts.poppins(
               fontSize: 12.5,
-              color: AppColors.darkText,
+              color: context.primaryTextColor,
               height: 1.5,
             ),
           ),
@@ -425,14 +425,14 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                     style: GoogleFonts.baloo2(
                       fontSize: 36,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.darkText,
+                      color: context.primaryTextColor,
                     ),
                   ),
                   Text(
                     'skor akhir',
                     style: GoogleFonts.poppins(
                       fontSize: 12,
-                      color: AppColors.textSecondary,
+                      color: context.secondaryTextColor,
                     ),
                   ),
                 ],
@@ -453,7 +453,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.darkText,
+                  color: context.primaryTextColor,
                 ),
               ),
             ),
@@ -468,7 +468,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: AppColors.textSecondary,
+                  color: context.secondaryTextColor,
                 ),
               ),
             ),
@@ -484,7 +484,7 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.darkText,
+                      color: context.primaryTextColor,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -512,17 +512,17 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.check_circle_outline,
                         size: 14,
-                        color: AppColors.textHint,
+                        color: context.hintTextColor,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         'Skor tersimpan di perangkat Anda',
                         style: GoogleFonts.poppins(
                           fontSize: 11.5,
-                          color: AppColors.textHint,
+                          color: context.hintTextColor,
                         ),
                       ),
                     ],
@@ -573,7 +573,7 @@ class _StatHasil extends StatelessWidget {
           label,
           style: GoogleFonts.poppins(
             fontSize: 10,
-            color: AppColors.textSecondary,
+            color: context.secondaryTextColor,
           ),
         ),
       ],

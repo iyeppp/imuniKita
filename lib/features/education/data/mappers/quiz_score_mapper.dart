@@ -35,14 +35,17 @@ class QuizScoreMapper {
     final tanggalRaw = data['tanggalPengerjaan'];
     final tanggal = tanggalRaw is Timestamp
         ? tanggalRaw.toDate()
-        : (tanggalRaw is String
-            ? DateTime.parse(tanggalRaw)
-            : DateTime.now());
+        : (tanggalRaw is String ? DateTime.parse(tanggalRaw) : DateTime.now());
 
     final riwayatRaw = data['riwayatSkor'];
     final List<int>? riwayat = riwayatRaw is List
         ? riwayatRaw.map((e) => (e as num).toInt()).toList()
         : null;
+
+    final updatedRaw = data['updatedAt'];
+    final updatedAt = updatedRaw is Timestamp
+        ? updatedRaw.toDate()
+        : (updatedRaw is String ? DateTime.tryParse(updatedRaw) : null);
 
     return QuizScoreModel(
       quizId: (data['quizId'] as String?) ?? quizId,
@@ -51,7 +54,7 @@ class QuizScoreMapper {
       tanggalPengerjaan: tanggal,
       attemptCount: (data['attemptCount'] as num?)?.toInt(),
       riwayatSkor: riwayat,
+      updatedAt: updatedAt,
     );
   }
 }
-

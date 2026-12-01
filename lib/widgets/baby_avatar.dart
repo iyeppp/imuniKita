@@ -39,8 +39,7 @@ class BabyAvatar extends StatelessWidget {
       backgroundColor:
           backgroundColor ?? AppColors.teal.withValues(alpha: 0.15),
       backgroundImage: foto,
-      onBackgroundImageError:
-          foto != null ? (exception, stackTrace) {} : null,
+      onBackgroundImageError: foto != null ? (exception, stackTrace) {} : null,
       child: foto != null
           ? null
           : Text(
@@ -48,7 +47,7 @@ class BabyAvatar extends StatelessWidget {
               style: GoogleFonts.baloo2(
                 fontSize: radius * 0.82,
                 fontWeight: FontWeight.w800,
-                color: foregroundColor ?? AppColors.tealDark,
+                color: foregroundColor ?? context.primaryTextColor,
               ),
             ),
     );

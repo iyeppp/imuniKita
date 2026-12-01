@@ -58,6 +58,7 @@ import '../features/health_journal/domain/usecases/add_health_journal_usecase.da
 import '../features/health_journal/domain/usecases/delete_health_journal_usecase.dart';
 import '../features/health_journal/domain/usecases/delete_health_journals_by_baby_usecase.dart';
 import '../features/health_journal/domain/usecases/get_health_journals_usecase.dart';
+import '../features/education/data/datasources/quiz_score_local_datasource.dart';
 import '../features/education/data/datasources/quiz_score_remote_datasource.dart';
 
 // Registry pusat Riverpod: datasource -> repository -> use case.
@@ -141,6 +142,7 @@ final syncManagerProvider = Provider<SyncManager>((ref) {
     journalLocal: ref.watch(healthJournalLocalDatasourceProvider),
     journalRemote: ref.watch(healthJournalRemoteDatasourceProvider),
     quizRemote: ref.watch(quizScoreRemoteDatasourceProvider),
+    quizLocal: ref.watch(quizScoreLocalDatasourceProvider),
     syncQueue: ref.watch(syncQueueProvider),
   );
 });
@@ -383,4 +385,10 @@ final quizScoreRemoteDatasourceProvider = Provider<QuizScoreRemoteDatasource?>((
 ) {
   if (!FirebaseBootstrap.isInitialized) return null;
   return FirebaseQuizScoreRemoteDatasource();
+});
+
+final quizScoreLocalDatasourceProvider = Provider<QuizScoreLocalDatasource>((
+  ref,
+) {
+  return const QuizScoreLocalDatasource();
 });

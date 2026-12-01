@@ -1,10 +1,18 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce/hive_ce.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/firebase/firebase_bootstrap.dart';
+import '../../../../core/network/network_info.dart';
+import '../../../../core/services/local_storage_service.dart';
+import '../../../../core/sync/sync_revision_provider.dart';
 import '../../../../injection/dependency_injection.dart';
 import '../../data/datasources/education_mock_datasource.dart';
 import '../../data/datasources/education_remote_datasource.dart';
+import '../../data/mappers/quiz_score_mapper.dart';
 import '../../data/models/article_model.dart';
 import '../../data/models/quiz_model.dart';
 import '../../data/models/quiz_score_model.dart';
@@ -22,7 +30,9 @@ final educationKategoriProvider = StateProvider<String>(
   (ref) => EducationKategori.semua,
 );
 
-final educationArtikelAsyncProvider = FutureProvider<List<ArticleModel>>((ref) async {
+final educationArtikelAsyncProvider = FutureProvider<List<ArticleModel>>((
+  ref,
+) async {
   final kategori = ref.watch(educationKategoriProvider);
   return ref.watch(educationDatasourceProvider).getArtikel(kategori: kategori);
 });
@@ -35,7 +45,9 @@ final educationArtikelProvider = Provider<List<ArticleModel>>((ref) {
       );
 });
 
-final educationVideoAsyncProvider = FutureProvider<List<VideoModel>>((ref) async {
+final educationVideoAsyncProvider = FutureProvider<List<VideoModel>>((
+  ref,
+) async {
   final kategori = ref.watch(educationKategoriProvider);
   return ref.watch(educationDatasourceProvider).getVideo(kategori: kategori);
 });
@@ -61,12 +73,11 @@ final educationKuisProvider = Provider<List<QuizModel>>((ref) {
       );
 });
 
-final artikelDetailAsyncProvider = FutureProvider.family<ArticleModel?, String>((
-  ref,
-  articleId,
-) async {
-  return ref.watch(educationDatasourceProvider).getArtikelById(articleId);
-});
+final artikelDetailAsyncProvider = FutureProvider.family<ArticleModel?, String>(
+  (ref, articleId) async {
+    return ref.watch(educationDatasourceProvider).getArtikelById(articleId);
+  },
+);
 
 /// Artikel tunggal untuk Article Detail (`null` bila id tidak dikenal).
 final artikelDetailProvider = Provider.family<ArticleModel?, String>((
@@ -84,13 +95,14 @@ final artikelDetailProvider = Provider.family<ArticleModel?, String>((
 class QuizScoreNotifier extends AsyncNotifier<Map<String, QuizScoreModel>> {
   @override
   Future<Map<String, QuizScoreModel>> build() async {
+    ref.watch(syncRevisionProvider);
     final box = await Hive.openBox<QuizScoreModel>(
       AppConstants.educationQuizScoresBox,
     );
     return {for (final skor in box.values) skor.quizId: skor};
   }
 
-  /// Simpan hasil percobaan terbaru.
+  /// Simpan hasil percobaan terbaru (lokal + outbox cloud).
   Future<void> saveScore(QuizScoreModel skor) async {
     final box = await Hive.openBox<QuizScoreModel>(
       AppConstants.educationQuizScoresBox,
@@ -98,19 +110,45 @@ class QuizScoreNotifier extends AsyncNotifier<Map<String, QuizScoreModel>> {
 
     final lama = box.get(skor.quizId);
     final riwayat = <int>[...?lama?.riwayatSkor, skor.skor];
+    final now = DateTime.now();
 
-    await box.put(
-      skor.quizId,
-      QuizScoreModel(
-        quizId: skor.quizId,
-        skor: skor.skor,
-        totalSoal: skor.totalSoal,
-        tanggalPengerjaan: skor.tanggalPengerjaan,
-        attemptCount: (lama?.attemptCount ?? 0) + 1,
-        riwayatSkor: riwayat,
-      ),
+    final saved = QuizScoreModel(
+      quizId: skor.quizId,
+      skor: skor.skor,
+      totalSoal: skor.totalSoal,
+      tanggalPengerjaan: skor.tanggalPengerjaan,
+      attemptCount: (lama?.attemptCount ?? 0) + 1,
+      riwayatSkor: riwayat,
+      updatedAt: now,
     );
+
+    await box.put(saved.quizId, saved);
     ref.invalidateSelf();
+
+    await _enqueueCloudSync(saved);
+  }
+
+  /// Kirim skor ke Firestore via outbox agar tetap aman saat offline.
+  Future<void> _enqueueCloudSync(QuizScoreModel skor) async {
+    if (!FirebaseBootstrap.isInitialized) return;
+
+    final uid = await LocalStorageService.getCurrentUserId();
+    if (uid == null || uid.isEmpty) return;
+
+    try {
+      final queue = ref.read(syncQueueProvider);
+      await queue.enqueue(
+        op: 'upsert',
+        path: 'users/$uid/quizScores/${skor.quizId}',
+        entityId: skor.quizId,
+        payload: QuizScoreMapper.toFirestore(skor, updatedAt: skor.updatedAt),
+      );
+      if (await ref.read(networkInfoProvider).isConnected) {
+        unawaited(queue.drain());
+      }
+    } catch (error) {
+      debugPrint('QuizScore: gagal menyinkronkan skor — $error');
+    }
   }
 }
 

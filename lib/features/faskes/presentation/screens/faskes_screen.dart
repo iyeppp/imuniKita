@@ -15,7 +15,6 @@ import '../../data/datasources/faskes_mock_datasource.dart';
 import '../../data/models/faskes_model.dart';
 import '../providers/faskes_provider.dart';
 
-
 // ── Konstanta tampilan ────────────────────────────────────────────────────
 
 final _kJakartaCenter = LatLng(-6.2088, 106.8456);
@@ -662,14 +661,14 @@ class _InfoRow extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: AppColors.grey),
+        Icon(icon, size: 18, color: context.hintTextColor),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             text,
             style: GoogleFonts.poppins(
               fontSize: 13,
-              color: textColor ?? AppColors.textSecondary,
+              color: textColor ?? context.secondaryTextColor,
               decoration: underline ? TextDecoration.underline : null,
             ),
           ),

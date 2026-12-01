@@ -52,63 +52,63 @@ class SettingsScreen extends ConsumerWidget {
       },
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: Text(
-          'Profil & Pengaturan',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
-        ),
-      ),
-      body: userAsync.when(
-        data: (user) => RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(currentUserProvider);
-            ref.invalidate(babyNotifierProvider);
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            children: [
-              _KartuProfil(user: user),
-              const SizedBox(height: 24),
-
-              const SectionHeader(
-                title: 'Anak Terdaftar',
-                padding: EdgeInsets.only(bottom: 10),
-              ),
-              const _DaftarAnak(),
-              const SizedBox(height: 24),
-
-              const SectionHeader(
-                title: 'Pengaturan',
-                padding: EdgeInsets.only(bottom: 10),
-              ),
-              const _KartuPengaturan(),
-              const SizedBox(height: 24),
-
-              const _TombolKeluar(),
-              const SizedBox(height: 20),
-              Center(
-                child: Text(
-                  'ImuniKita v$versi',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11.5,
-                    color: AppColors.textHint,
-                  ),
-                ),
-              ),
-            ],
+        appBar: AppBar(
+          title: Text(
+            'Profil & Pengaturan',
+            style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
           ),
         ),
-        loading: () => const AppLoadingIndicator(),
-        error: (err, _) => ErrorStateWidget(
-          message: 'Gagal memuat profil: $err',
-          onRetry: () => ref.invalidate(currentUserProvider),
+        body: userAsync.when(
+          data: (user) => RefreshIndicator(
+            onRefresh: () async {
+              ref.invalidate(currentUserProvider);
+              ref.invalidate(babyNotifierProvider);
+            },
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              children: [
+                _KartuProfil(user: user),
+                const SizedBox(height: 24),
+
+                const SectionHeader(
+                  title: 'Anak Terdaftar',
+                  padding: EdgeInsets.only(bottom: 10),
+                ),
+                const _DaftarAnak(),
+                const SizedBox(height: 24),
+
+                const SectionHeader(
+                  title: 'Pengaturan',
+                  padding: EdgeInsets.only(bottom: 10),
+                ),
+                const _KartuPengaturan(),
+                const SizedBox(height: 24),
+
+                const _TombolKeluar(),
+                const SizedBox(height: 20),
+                Center(
+                  child: Text(
+                    'ImuniKita v$versi',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11.5,
+                      color: context.hintTextColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          loading: () => const AppLoadingIndicator(),
+          error: (err, _) => ErrorStateWidget(
+            message: 'Gagal memuat profil: $err',
+            onRetry: () => ref.invalidate(currentUserProvider),
+          ),
         ),
+        bottomNavigationBar: const AppBottomNavBar(currentIndex: 4),
       ),
-      bottomNavigationBar: const AppBottomNavBar(currentIndex: 4),
-    ),
-  );
-}
+    );
+  }
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -137,7 +137,7 @@ class _KartuProfil extends ConsumerWidget {
                 textAlign: TextAlign.center,
                 style: GoogleFonts.poppins(
                   fontSize: 13,
-                  color: AppColors.textSecondary,
+                  color: context.secondaryTextColor,
                 ),
               ),
               const SizedBox(height: 14),
@@ -185,7 +185,7 @@ class _KartuProfil extends ConsumerWidget {
                     style: GoogleFonts.baloo2(
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.darkText,
+                      color: context.primaryTextColor,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -193,7 +193,7 @@ class _KartuProfil extends ConsumerWidget {
                     akun.email,
                     style: GoogleFonts.poppins(
                       fontSize: 12.5,
-                      color: AppColors.textSecondary,
+                      color: context.secondaryTextColor,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -238,13 +238,13 @@ class _InfoKecil extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(ikon, size: 13, color: AppColors.textHint),
+        Icon(ikon, size: 13, color: context.hintTextColor),
         const SizedBox(width: 4),
         Text(
           teks,
           style: GoogleFonts.poppins(
             fontSize: 11.5,
-            color: AppColors.textSecondary,
+            color: context.secondaryTextColor,
           ),
         ),
       ],
@@ -275,7 +275,7 @@ class _DaftarAnak extends ConsumerWidget {
                 'Pertumbuhan, dan Jurnal.',
                 style: GoogleFonts.poppins(
                   fontSize: 11.5,
-                  color: AppColors.textHint,
+                  color: context.hintTextColor,
                   height: 1.4,
                 ),
               ),
@@ -289,7 +289,7 @@ class _DaftarAnak extends ConsumerWidget {
                   textAlign: TextAlign.center,
                   style: GoogleFonts.poppins(
                     fontSize: 13,
-                    color: AppColors.textSecondary,
+                    color: context.secondaryTextColor,
                   ),
                 ),
               ),
@@ -405,7 +405,7 @@ class _KartuAnak extends ConsumerWidget {
                         fontSize: 11,
                         color: jadwalAsync.hasError
                             ? AppColors.error
-                            : AppColors.textHint,
+                            : context.hintTextColor,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -413,7 +413,7 @@ class _KartuAnak extends ConsumerWidget {
                       'Ketuk untuk ubah atau hapus',
                       style: GoogleFonts.poppins(
                         fontSize: 10.5,
-                        color: AppColors.textHint,
+                        color: context.hintTextColor,
                       ),
                     ),
                   ],
@@ -557,14 +557,15 @@ class _TileStatusSinkron extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final syncAsync = ref.watch(syncStatusProvider);
-    final syncData = syncAsync.asData?.value ??
+    final syncData =
+        syncAsync.asData?.value ??
         const SyncStatusData(isOnline: true, pendingCount: 0);
 
     final (badgeColor, icon) = switch (syncData.status) {
       SyncStatus.synced => (AppColors.green, Icons.cloud_done_outlined),
       SyncStatus.syncing => (AppColors.teal, Icons.sync_rounded),
       SyncStatus.pendingOffline => (AppColors.yellow, Icons.cloud_off_outlined),
-      SyncStatus.offline => (AppColors.textHint, Icons.wifi_off_rounded),
+      SyncStatus.offline => (context.hintTextColor, Icons.wifi_off_rounded),
     };
 
     return ListTile(
@@ -728,7 +729,8 @@ Future<void> _tampilkanTentang(BuildContext context, String versi) {
             style: GoogleFonts.poppins(
               fontSize: 12.5,
               height: 1.5,
-              color: Theme.of(dialogContext).colorScheme.onSurface.withValues(alpha: 0.7),
+              color: Theme.of(dialogContext).colorScheme.onSurface
+                  .withValues(alpha: 0.7),
             ),
           ),
         ],
@@ -883,10 +885,7 @@ class _OpsiTemaTile extends StatelessWidget {
         subtitle,
         style: GoogleFonts.poppins(
           fontSize: 11.5,
-          color: Theme.of(context)
-              .colorScheme
-              .onSurface
-              .withValues(alpha: 0.6),
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
         ),
       ),
       trailing: selected

@@ -87,7 +87,7 @@ class _GrowthChartScreenState extends ConsumerState<GrowthChartScreen>
             controller: _tabController,
             indicatorColor: AppColors.coral,
             labelColor: Theme.of(context).colorScheme.onSurface,
-            unselectedLabelColor: AppColors.textHint,
+            unselectedLabelColor: context.hintTextColor,
             tabs: const [
               Tab(text: 'Berat Badan'),
               Tab(text: 'Tinggi Badan'),
@@ -186,8 +186,9 @@ class _GrowthChartScreenState extends ConsumerState<GrowthChartScreen>
         : 0.0;
 
     // Grafik acuan optimal menyesuaikan dinamis sampai umur anak saat ini (atau max data pengukuran)
-    final maxBulanChart =
-        maxBulanData > maxBulanAnak ? maxBulanData : maxBulanAnak;
+    final maxBulanChart = maxBulanData > maxBulanAnak
+        ? maxBulanData
+        : maxBulanAnak;
     final rangeX = maxBulanChart < 1 ? 1.0 : maxBulanChart;
 
     if (records.isEmpty && maxBulanAnak == 0) {
@@ -200,10 +201,7 @@ class _GrowthChartScreenState extends ConsumerState<GrowthChartScreen>
     }
 
     // Kurva referensi WHO (median, −2SD, +2SD) dinamis sampai umur anak.
-    List<FlSpot> kurva(
-      WhoSeries? series,
-      double? Function(double) ambil,
-    ) {
+    List<FlSpot> kurva(WhoSeries? series, double? Function(double) ambil) {
       final titik = <FlSpot>[];
       if (series == null) return titik;
       final start = series.startMonth.toDouble();
@@ -228,12 +226,9 @@ class _GrowthChartScreenState extends ConsumerState<GrowthChartScreen>
     final minus2Spots = kurva(who, (b) => who?.minus2SdAt(b));
     final plus2Spots = kurva(who, (b) => who?.plus2SdAt(b));
 
-    final medianOver24Spots =
-        kurva(whoOver24, (b) => whoOver24?.medianAt(b));
-    final minus2Over24Spots =
-        kurva(whoOver24, (b) => whoOver24?.minus2SdAt(b));
-    final plus2Over24Spots =
-        kurva(whoOver24, (b) => whoOver24?.plus2SdAt(b));
+    final medianOver24Spots = kurva(whoOver24, (b) => whoOver24?.medianAt(b));
+    final minus2Over24Spots = kurva(whoOver24, (b) => whoOver24?.minus2SdAt(b));
+    final plus2Over24Spots = kurva(whoOver24, (b) => whoOver24?.plus2SdAt(b));
 
     final semuaNilai = [
       ...spots.map((s) => s.y),
@@ -424,9 +419,7 @@ class _GrowthChartScreenState extends ConsumerState<GrowthChartScreen>
                               axisSide: meta.axisSide,
                               space: 6,
                               child: Text(
-                                value.toStringAsFixed(
-                                  value % 1 == 0 ? 0 : 1,
-                                ),
+                                value.toStringAsFixed(value % 1 == 0 ? 0 : 1),
                                 style: textStyleAxis,
                               ),
                             );
