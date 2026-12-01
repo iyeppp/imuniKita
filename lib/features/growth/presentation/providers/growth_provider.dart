@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/sync/sync_revision_provider.dart';
 import '../../../../injection/dependency_injection.dart';
 import '../../domain/entities/growth_record_entity.dart';
 
@@ -8,6 +9,7 @@ class GrowthNotifier
     extends FamilyAsyncNotifier<List<GrowthRecordEntity>, String> {
   @override
   Future<List<GrowthRecordEntity>> build(String arg) {
+    ref.watch(syncRevisionProvider);
     return ref.read(getGrowthRecordsUseCaseProvider).execute(arg);
   }
 

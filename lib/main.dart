@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce_flutter/hive_ce_flutter.dart';
@@ -7,8 +9,10 @@ import 'package:timezone/timezone.dart' as tz_loc;
 import 'app/app.dart';
 import 'core/errors/failures.dart';
 import 'core/firebase/firebase_bootstrap.dart';
+import 'core/network/network_info.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/push_service.dart';
+import 'core/sync/sync_queue.dart';
 import 'hive_registrar.g.dart';
 
 void main() async {
@@ -35,6 +39,15 @@ void main() async {
 
   // 4.
   await PushService.instance.init();
+
+  // 5. Kuras outbox otomatis saat koneksi pulih.
+  //
+  // Tanpa ini, data yang dibuat saat offline hanya terkirim ketika pengguna
+  // memicu aksi lain atau membuka ulang aplikasi.
+  NetworkInfoImpl().onConnectivityChanged.listen((online) {
+    if (!online) return;
+    unawaited(SyncQueue().drain());
+  }, onError: (_) {});
 
   runApp(const ProviderScope(child: ImuniKitaApp()));
 }

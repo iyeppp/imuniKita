@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/services/local_storage_service.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/push_service.dart';
+import '../../../../core/sync/sync_revision_provider.dart';
 import '../../../../injection/dependency_injection.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/usecases/login_usecase.dart';
@@ -18,11 +20,18 @@ class CurrentUserNotifier extends AsyncNotifier<UserEntity?> {
     final repository = ref.read(authRepositoryProvider);
     final currentUser = await ref.read(getCurrentUserUseCaseProvider).execute();
 
+    // Device baru / cold start: tarik data domain akun ini dari Firestore
+    // sebelum UI membaca Hive, agar daftar bayi tidak kosong.
+    if (currentUser != null) {
+      await _pullDomainData(currentUser.localId);
+    }
+
     // Langganan dipasang setelah pembacaan awal agar state tidak di-set sebelum build selesai.
     var disposed = false;
     final subscription = repository.authStateChanges().listen((user) {
       if (disposed) return;
       state = AsyncData(user);
+      if (user != null) unawaited(_pullDomainData(user.localId));
     });
     ref.onDispose(() {
       disposed = true;
@@ -32,10 +41,27 @@ class CurrentUserNotifier extends AsyncNotifier<UserEntity?> {
     return currentUser;
   }
 
+  /// Tarik data domain dari Firestore lalu minta provider data membaca ulang.
+  Future<void> _pullDomainData(String uid) async {
+    if (uid.isEmpty) return;
+    try {
+      final pulled = await ref.read(syncManagerProvider).pullAll(uid);
+      if (pulled) {
+        ref.read(syncRevisionProvider.notifier).state++;
+      }
+    } catch (error) {
+      debugPrint('CurrentUser: gagal menarik data cloud — $error');
+    }
+  }
+
   /// Masuk memakai email + password.
   Future<LoginResult> login(String email, String password) async {
     final hasil = await ref.read(loginUseCaseProvider).execute(email, password);
-    if (hasil.berhasil) ref.invalidateSelf();
+    if (hasil.berhasil) {
+      final user = hasil.user;
+      if (user != null) await _pullDomainData(user.localId);
+      ref.invalidateSelf();
+    }
     return hasil;
   }
 
@@ -44,6 +70,7 @@ class CurrentUserNotifier extends AsyncNotifier<UserEntity?> {
     final saved = await ref
         .read(registerUseCaseProvider)
         .execute(user, password);
+    await _pullDomainData(saved.localId);
     ref.invalidateSelf();
     return saved;
   }
