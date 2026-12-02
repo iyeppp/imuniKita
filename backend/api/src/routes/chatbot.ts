@@ -79,6 +79,15 @@ router.post('/messages', async (req: AuthenticatedRequest, res: Response) => {
     });
   }
 
+  if (message.length > 1000) {
+    return res.status(400).json({
+      error: {
+        code: 'MESSAGE_TOO_LONG',
+        message: 'Pesan terlalu panjang (maksimal 1000 karakter).',
+      },
+    });
+  }
+
   const deepseekApiKey = process.env.DEEPSEEK_API_KEY;
   // Dikunci: hanya DeepSeek-V4.1-Flash, tanpa opsi model lain.
   const deepseekModel = 'deepseek-flash';
@@ -113,6 +122,7 @@ router.post('/messages', async (req: AuthenticatedRequest, res: Response) => {
             max_tokens: 1024,
             stream: false,
           }),
+          signal: AbortSignal.timeout(15000),
         },
       );
 

@@ -1,8 +1,19 @@
 import { Router, Response } from 'express';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { AuthenticatedRequest } from '../middleware/auth.js';
-import articlesData from '../data/articles.json' assert { type: 'json' };
-import videosData from '../data/videos.json' assert { type: 'json' };
-import quizzesData from '../data/quizzes.json' assert { type: 'json' };
+
+type EducationItem = { kategori?: string; [key: string]: unknown };
+
+const articlesData = JSON.parse(
+  readFileSync(join(__dirname, '../data/articles.json'), 'utf8'),
+) as EducationItem[];
+const videosData = JSON.parse(
+  readFileSync(join(__dirname, '../data/videos.json'), 'utf8'),
+) as EducationItem[];
+const quizzesData = JSON.parse(
+  readFileSync(join(__dirname, '../data/quizzes.json'), 'utf8'),
+) as unknown[];
 
 const router = Router();
 
