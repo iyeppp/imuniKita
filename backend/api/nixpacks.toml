@@ -1,0 +1,9 @@
+# Pastikan devDependencies (typescript, @types/*) ikut terpasang saat build.
+[phases.install]
+cmds = ["npm ci --include=dev"]
+
+[phases.build]
+cmds = ["npm run build"]
+
+[start]
+cmd = "npm start"
