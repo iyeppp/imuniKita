@@ -141,7 +141,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       style: GoogleFonts.baloo2(
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.darkText,
+                        color: context.primaryTextColor,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -150,7 +150,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: AppColors.textSecondary,
+                        color: context.secondaryTextColor,
                       ),
                     ),
                     const SizedBox(height: 32),
@@ -207,7 +207,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           _obscurePassword
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
-                          color: AppColors.darkText,
+                          color: context.primaryTextColor,
                         ),
                         onPressed: () => setState(
                           () => _obscurePassword = !_obscurePassword,
@@ -228,7 +228,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           _obscureConfirmPassword
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
-                          color: AppColors.darkText,
+                          color: context.primaryTextColor,
                         ),
                         onPressed: () => setState(
                           () => _obscureConfirmPassword =
@@ -259,7 +259,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           'Sudah punya akun? ',
                           style: GoogleFonts.poppins(
                             fontSize: 14,
-                            color: AppColors.textSecondary,
+                            color: context.secondaryTextColor,
                           ),
                         ),
                         GestureDetector(

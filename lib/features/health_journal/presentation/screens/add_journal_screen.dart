@@ -110,147 +110,150 @@ class _AddJournalScreenState extends ConsumerState<AddJournalScreen> {
       },
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Kembali',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(AppRoutes.journal),
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Kembali',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.canPop()
+                ? context.pop()
+                : context.go(AppRoutes.journal),
+          ),
+          title: Text(
+            'Tambah Jurnal Sehat',
+            style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+          ),
         ),
-        title: Text(
-          'Tambah Jurnal Sehat',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
-        ),
-      ),
-      body: babyAsync.when(
-        data: (currentBaby) {
-          if (currentBaby == null) {
-            return EmptyStateWidget(
-              icon: Icons.child_care,
-              title: 'Belum ada profil anak',
-              message: 'Tambahkan profil anak sebelum mencatat jurnal.',
-              actionLabel: 'Tambah Profil Anak',
-              onAction: () => context.push(AppRoutes.addBaby),
-            );
-          }
+        body: babyAsync.when(
+          data: (currentBaby) {
+            if (currentBaby == null) {
+              return EmptyStateWidget(
+                icon: Icons.child_care,
+                title: 'Belum ada profil anak',
+                message: 'Tambahkan profil anak sebelum mencatat jurnal.',
+                actionLabel: 'Tambah Profil Anak',
+                onAction: () => context.push(AppRoutes.addBaby),
+              );
+            }
 
-          return LoadingOverlay(
-            isLoading: _menyimpan,
-            message: 'Menyimpan catatan…',
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
-              child: Form(
-                key: _formKey,
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ListTile(
-                          title: Text(
-                            'Tanggal Kejadian:',
+            return LoadingOverlay(
+              isLoading: _menyimpan,
+              message: 'Menyimpan catatan…',
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Form(
+                  key: _formKey,
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ListTile(
+                            title: Text(
+                              'Tanggal Kejadian:',
+                              style: GoogleFonts.poppins(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${_tanggalCatatan.day}/${_tanggalCatatan.month}/${_tanggalCatatan.year}',
+                            ),
+                            trailing: const Icon(
+                              Icons.calendar_today,
+                              color: AppColors.yellow,
+                            ),
+                            onTap: () => _selectDate(context),
+                          ),
+                          const Divider(),
+                          const SizedBox(height: 16),
+
+                          CustomTextField(
+                            label: 'Suhu Tubuh (°C) - Opsional',
+                            controller: _suhuController,
+                            hint: 'Contoh: 36.8',
+                            keyboardType: TextInputType.number,
+                            enabled: !_menyimpan,
+                            validator: (value) {
+                              if (value != null && value.isNotEmpty) {
+                                final val = double.tryParse(value);
+                                if (val == null || val < 35 || val > 42) {
+                                  return 'Masukkan suhu tubuh valid antara 35 - 42°C';
+                                }
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: 20),
+
+                          Text(
+                            'Pilih Gejala yang Timbul:',
                             style: GoogleFonts.poppins(
                               fontWeight: FontWeight.bold,
-                              fontSize: 14,
+                              fontSize: 13,
+                              color: context.primaryTextColor,
                             ),
                           ),
-                          subtitle: Text(
-                            '${_tanggalCatatan.day}/${_tanggalCatatan.month}/${_tanggalCatatan.year}',
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: _daftarGejala.map((gejala) {
+                              final isSelected = _selectedGejala.contains(
+                                gejala,
+                              );
+                              return FilterChip(
+                                label: Text(gejala),
+                                selected: isSelected,
+                                onSelected: (selected) {
+                                  setState(() {
+                                    if (selected) {
+                                      _selectedGejala.add(gejala);
+                                    } else {
+                                      _selectedGejala.remove(gejala);
+                                    }
+                                  });
+                                },
+                              );
+                            }).toList(),
                           ),
-                          trailing: const Icon(
-                            Icons.calendar_today,
-                            color: AppColors.yellow,
+                          const SizedBox(height: 20),
+
+                          CustomTextField(
+                            label: 'Catatan Keluhan / Kondisi Kesehatan Bebas',
+                            controller: _catatanController,
+                            hint: 'Tulis deskripsi kondisi kesehatan anak di sini...',
+                            maxLines: 4,
+                            enabled: !_menyimpan,
+                            validator: (value) =>
+                                value == null || value.trim().isEmpty
+                                ? 'Isi catatan keluhan wajib diisi'
+                                : null,
                           ),
-                          onTap: () => _selectDate(context),
-                        ),
-                        const Divider(),
-                        const SizedBox(height: 16),
+                          const SizedBox(height: 32),
 
-                        CustomTextField(
-                          label: 'Suhu Tubuh (°C) - Opsional',
-                          controller: _suhuController,
-                          hint: 'Contoh: 36.8',
-                          keyboardType: TextInputType.number,
-                          enabled: !_menyimpan,
-                          validator: (value) {
-                            if (value != null && value.isNotEmpty) {
-                              final val = double.tryParse(value);
-                              if (val == null || val < 35 || val > 42) {
-                                return 'Masukkan suhu tubuh valid antara 35 - 42°C';
-                              }
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 20),
-
-                        Text(
-                          'Pilih Gejala yang Timbul:',
-                          style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: AppColors.darkText,
+                          ElevatedButton(
+                            onPressed: _menyimpan
+                                ? null
+                                : () => _saveJournal(currentBaby.babyId),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.yellow,
+                              foregroundColor: AppColors.darkText,
+                            ),
+                            child: const Text('Simpan Catatan Jurnal'),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          children: _daftarGejala.map((gejala) {
-                            final isSelected = _selectedGejala.contains(gejala);
-                            return FilterChip(
-                              label: Text(gejala),
-                              selected: isSelected,
-                              onSelected: (selected) {
-                                setState(() {
-                                  if (selected) {
-                                    _selectedGejala.add(gejala);
-                                  } else {
-                                    _selectedGejala.remove(gejala);
-                                  }
-                                });
-                              },
-                            );
-                          }).toList(),
-                        ),
-                        const SizedBox(height: 20),
-
-                        CustomTextField(
-                          label: 'Catatan Keluhan / Kondisi Kesehatan Bebas',
-                          controller: _catatanController,
-                          hint: 'Tulis deskripsi kondisi kesehatan anak di sini...',
-                          maxLines: 4,
-                          enabled: !_menyimpan,
-                          validator: (value) =>
-                              value == null || value.trim().isEmpty
-                              ? 'Isi catatan keluhan wajib diisi'
-                              : null,
-                        ),
-                        const SizedBox(height: 32),
-
-                        ElevatedButton(
-                          onPressed: _menyimpan
-                              ? null
-                              : () => _saveJournal(currentBaby.babyId),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.yellow,
-                            foregroundColor: AppColors.darkText,
-                          ),
-                          child: const Text('Simpan Catatan Jurnal'),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
-        loading: () => const AppLoadingIndicator(),
-        error: (err, _) => ErrorStateWidget(message: '$err'),
+            );
+          },
+          loading: () => const AppLoadingIndicator(),
+          error: (err, _) => ErrorStateWidget(message: '$err'),
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

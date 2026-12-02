@@ -26,7 +26,7 @@ class EducationKategoriBadge extends StatelessWidget {
           style: GoogleFonts.poppins(
             fontSize: 10,
             fontWeight: FontWeight.w600,
-            color: AppColors.tealDark,
+            color: context.isDarkMode ? AppColors.teal : AppColors.tealDark,
           ),
         ),
       ),

@@ -33,7 +33,7 @@ class AppLoadingIndicator extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12.5,
-                color: AppColors.textSecondary,
+                color: context.secondaryTextColor,
               ),
             ),
           ],

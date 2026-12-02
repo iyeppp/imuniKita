@@ -161,7 +161,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: GoogleFonts.baloo2(
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.darkText,
+                        color: context.primaryTextColor,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -170,7 +170,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       textAlign: TextAlign.center,
                       style: GoogleFonts.poppins(
                         fontSize: 14,
-                        color: AppColors.textSecondary,
+                        color: context.secondaryTextColor,
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -217,9 +217,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       controller: _emailController,
                       hint: 'nama@email.com',
                       keyboardType: TextInputType.emailAddress,
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.email_outlined,
-                        color: AppColors.darkText,
+                        color: context.primaryTextColor,
                       ),
                       validator: AuthValidators.email,
                     ),
@@ -231,16 +231,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       controller: _passwordController,
                       hint: '••••••••',
                       obscureText: _obscurePassword,
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.lock_outline,
-                        color: AppColors.darkText,
+                        color: context.primaryTextColor,
                       ),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePassword
                               ? Icons.visibility_off_outlined
                               : Icons.visibility_outlined,
-                          color: AppColors.darkText,
+                          color: context.primaryTextColor,
                         ),
                         onPressed: () {
                           setState(() {
@@ -291,7 +291,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           'Belum punya akun? ',
                           style: GoogleFonts.poppins(
                             fontSize: 14,
-                            color: AppColors.textSecondary,
+                            color: context.secondaryTextColor,
                           ),
                         ),
                         GestureDetector(

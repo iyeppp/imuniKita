@@ -11,7 +11,6 @@ import '../../../../widgets/confirm_dialog.dart';
 import '../../data/models/chat_message_model.dart';
 import '../providers/chatbot_provider.dart';
 
-
 // ── Layar Utama ───────────────────────────────────────────────────────────────
 
 class ChatbotScreen extends ConsumerStatefulWidget {
@@ -152,10 +151,7 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
       actions: [
         if (chatState.messages.isNotEmpty)
           IconButton(
-            icon: Icon(
-              Icons.delete_outline,
-              color: context.secondaryTextColor,
-            ),
+            icon: Icon(Icons.delete_outline, color: context.secondaryTextColor),
             tooltip: 'Hapus percakapan',
             onPressed: _confirmClear,
           ),
@@ -345,11 +341,13 @@ class _ChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: message.isUser ? _buildUserBubble() : _buildBotBubble(context),
+      child: message.isUser
+          ? _buildUserBubble(context)
+          : _buildBotBubble(context),
     );
   }
 
-  Widget _buildUserBubble() {
+  Widget _buildUserBubble(BuildContext context) {
     return Align(
       alignment: Alignment.centerRight,
       child: Column(
@@ -379,7 +377,10 @@ class _ChatBubble extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             DateFormat('HH:mm').format(message.timestamp),
-            style: GoogleFonts.poppins(fontSize: 10, color: AppColors.grey),
+            style: GoogleFonts.poppins(
+              fontSize: 10,
+              color: context.hintTextColor,
+            ),
           ),
         ],
       ),

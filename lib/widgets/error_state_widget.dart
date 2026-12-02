@@ -48,7 +48,7 @@ class ErrorStateWidget extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12,
-                color: AppColors.textSecondary,
+                color: context.secondaryTextColor,
               ),
             ),
             if (onRetry != null) ...[
@@ -66,7 +66,7 @@ class ErrorStateWidget extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: AppColors.grey),
+            Icon(icon, size: 56, color: context.hintTextColor),
             const SizedBox(height: 12),
             Text(
               title,
@@ -83,7 +83,7 @@ class ErrorStateWidget extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GoogleFonts.poppins(
                 fontSize: 12.5,
-                color: AppColors.textSecondary,
+                color: context.secondaryTextColor,
                 height: 1.4,
               ),
             ),

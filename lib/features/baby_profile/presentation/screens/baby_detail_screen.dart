@@ -46,36 +46,37 @@ class BabyDetailScreen extends ConsumerWidget {
       },
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Kembali',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go(AppRoutes.settings),
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: 'Kembali',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.canPop()
+                ? context.pop()
+                : context.go(AppRoutes.settings),
+          ),
+          title: Text(
+            'Kelola Profil Anak',
+            style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+          ),
         ),
-        title: Text(
-          'Kelola Profil Anak',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+        body: babyAsync.when(
+          data: (baby) {
+            if (baby == null) {
+              return const EmptyStateWidget(
+                icon: Icons.child_care,
+                title: 'Profil anak tidak ditemukan',
+                message: 'Profil anak ini mungkin sudah dihapus.',
+              );
+            }
+            return _FormKelolaBayi(baby: baby);
+          },
+          loading: () => const AppLoadingIndicator(),
+          error: (err, _) =>
+              ErrorStateWidget(message: 'Gagal memuat profil anak: $err'),
         ),
       ),
-      body: babyAsync.when(
-        data: (baby) {
-          if (baby == null) {
-            return const EmptyStateWidget(
-              icon: Icons.child_care,
-              title: 'Profil anak tidak ditemukan',
-              message: 'Profil anak ini mungkin sudah dihapus.',
-            );
-          }
-          return _FormKelolaBayi(baby: baby);
-        },
-        loading: () => const AppLoadingIndicator(),
-        error: (err, _) =>
-            ErrorStateWidget(message: 'Gagal memuat profil anak: $err'),
-      ),
-    ),
-  );
-}
+    );
+  }
 }
 
 class _FormKelolaBayi extends ConsumerStatefulWidget {
@@ -291,7 +292,7 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
                               style: GoogleFonts.baloo2(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.darkText,
+                                color: context.primaryTextColor,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -300,7 +301,7 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
                               'lahir ${DateFormatter.formatLong(_tanggalLahir)}',
                               style: GoogleFonts.poppins(
                                 fontSize: 11.5,
-                                color: AppColors.textSecondary,
+                                color: context.secondaryTextColor,
                               ),
                             ),
                           ],
@@ -350,7 +351,7 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
                           style: GoogleFonts.poppins(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.darkText,
+                            color: context.primaryTextColor,
                           ),
                         ),
                         subtitle: Text(
@@ -371,7 +372,7 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
                         style: GoogleFonts.poppins(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
-                          color: AppColors.darkText,
+                          color: context.primaryTextColor,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -416,10 +417,10 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.info_outline,
                         size: 18,
-                        color: AppColors.darkText,
+                        color: context.primaryTextColor,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -428,7 +429,7 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
                           'dihitung ulang saat disimpan.',
                           style: GoogleFonts.poppins(
                             fontSize: 11.5,
-                            color: AppColors.darkText,
+                            color: context.primaryTextColor,
                             height: 1.4,
                           ),
                         ),
@@ -479,7 +480,7 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
                 'pertumbuhan, dan jurnal kesehatannya.',
                 style: GoogleFonts.poppins(
                   fontSize: 11.5,
-                  color: AppColors.textSecondary,
+                  color: context.secondaryTextColor,
                   height: 1.4,
                 ),
               ),
@@ -530,7 +531,7 @@ class _PilihanGender extends StatelessWidget {
           decoration: BoxDecoration(
             color: terpilih
                 ? AppColors.teal.withValues(alpha: 0.15)
-                : AppColors.surface,
+                : context.cardBackgroundColor,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: terpilih ? AppColors.teal : AppColors.border,
@@ -543,7 +544,9 @@ class _PilihanGender extends StatelessWidget {
               Icon(
                 ikon,
                 size: 18,
-                color: terpilih ? AppColors.tealDark : AppColors.grey,
+                color: terpilih
+                    ? (context.isDarkMode ? AppColors.teal : AppColors.tealDark)
+                    : AppColors.grey,
               ),
               const SizedBox(width: 6),
               Text(
@@ -551,7 +554,7 @@ class _PilihanGender extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 13,
                   fontWeight: terpilih ? FontWeight.w600 : FontWeight.w400,
-                  color: AppColors.darkText,
+                  color: context.primaryTextColor,
                 ),
               ),
             ],

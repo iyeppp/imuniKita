@@ -195,14 +195,14 @@ class _MetaRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = GoogleFonts.poppins(
       fontSize: 11.5,
-      color: AppColors.textHint,
+      color: context.hintTextColor,
     );
 
     Widget item(IconData ikon, String teks) {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(ikon, size: 14, color: AppColors.textHint),
+          Icon(ikon, size: 14, color: context.hintTextColor),
           const SizedBox(width: 4),
           Text(teks, style: style),
         ],
@@ -267,7 +267,7 @@ class _TerkaitCard extends StatelessWidget {
                       '${artikel.kategori} · ${artikel.estimasiBacaMenit} menit baca',
                       style: GoogleFonts.poppins(
                         fontSize: 10.5,
-                        color: AppColors.textHint,
+                        color: context.hintTextColor,
                       ),
                     ),
                   ],

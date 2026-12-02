@@ -37,48 +37,48 @@ class EducationHubScreen extends StatelessWidget {
         length: 3,
         child: Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
-          // `/education` adalah route top-level.
-          leading: IconButton(
-            tooltip: 'Kembali',
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.canPop()
-                ? context.pop()
-                : context.go(AppRoutes.dashboard),
-          ),
-          title: Text(
-            'Edukasi',
-            style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
-          ),
-          bottom: TabBar(
-            indicatorColor: AppColors.coral,
-            labelColor: AppColors.darkText,
-            unselectedLabelColor: AppColors.textHint,
-            labelStyle: GoogleFonts.poppins(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+          appBar: AppBar(
+            // `/education` adalah route top-level.
+            leading: IconButton(
+              tooltip: 'Kembali',
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () => context.canPop()
+                  ? context.pop()
+                  : context.go(AppRoutes.dashboard),
             ),
-            tabs: const [
-              Tab(text: 'Artikel'),
-              Tab(text: 'Video'),
-              Tab(text: 'Kuis'),
+            title: Text(
+              'Edukasi',
+              style: GoogleFonts.poppins(fontWeight: FontWeight.bold),
+            ),
+            bottom: TabBar(
+              indicatorColor: AppColors.coral,
+              labelColor: context.primaryTextColor,
+              unselectedLabelColor: context.hintTextColor,
+              labelStyle: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+              tabs: const [
+                Tab(text: 'Artikel'),
+                Tab(text: 'Video'),
+                Tab(text: 'Kuis'),
+              ],
+            ),
+          ),
+          body: Column(
+            children: [
+              const _KategoriFilterBar(),
+              Expanded(
+                child: TabBarView(
+                  children: [_ArtikelTab(), _VideoTab(), _KuisTab()],
+                ),
+              ),
             ],
           ),
         ),
-        body: Column(
-          children: [
-            const _KategoriFilterBar(),
-            Expanded(
-              child: TabBarView(
-                children: [_ArtikelTab(), _VideoTab(), _KuisTab()],
-              ),
-            ),
-          ],
-        ),
       ),
-    ),
-  );
-}
+    );
+  }
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -185,7 +185,7 @@ class _ArtikelCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.darkText,
+                        color: context.primaryTextColor,
                         height: 1.3,
                       ),
                     ),
@@ -196,24 +196,24 @@ class _ArtikelCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.textSecondary,
+                        color: context.secondaryTextColor,
                         height: 1.4,
                       ),
                     ),
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.schedule,
                           size: 13,
-                          color: AppColors.textHint,
+                          color: context.hintTextColor,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${artikel.estimasiBacaMenit} menit baca',
                           style: GoogleFonts.poppins(
                             fontSize: 11,
-                            color: AppColors.textHint,
+                            color: context.hintTextColor,
                           ),
                         ),
                       ],
@@ -350,7 +350,7 @@ class _VideoCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.darkText,
+                        color: context.primaryTextColor,
                         height: 1.3,
                       ),
                     ),
@@ -359,7 +359,7 @@ class _VideoCard extends StatelessWidget {
                       video.kategori,
                       style: GoogleFonts.poppins(
                         fontSize: 10.5,
-                        color: AppColors.textHint,
+                        color: context.hintTextColor,
                       ),
                     ),
                   ],
@@ -431,7 +431,7 @@ class _KuisCard extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.darkText,
+                        color: context.primaryTextColor,
                       ),
                     ),
                   ),
@@ -456,7 +456,7 @@ class _KuisCard extends StatelessWidget {
                 kuis.deskripsi,
                 style: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: AppColors.textSecondary,
+                  color: context.secondaryTextColor,
                   height: 1.4,
                 ),
               ),
@@ -465,17 +465,17 @@ class _KuisCard extends StatelessWidget {
                 children: [
                   EducationKategoriBadge(kategori: kuis.kategori),
                   const SizedBox(width: 8),
-                  const Icon(
+                  Icon(
                     Icons.help_outline,
                     size: 13,
-                    color: AppColors.textHint,
+                    color: context.hintTextColor,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     '${kuis.totalSoal} soal',
                     style: GoogleFonts.poppins(
                       fontSize: 11,
-                      color: AppColors.textHint,
+                      color: context.hintTextColor,
                     ),
                   ),
                   // Tampilkan riwayat percobaan bila sudah > 1×.
@@ -485,7 +485,7 @@ class _KuisCard extends StatelessWidget {
                       '· Dikerjakan ${skor!.totalPercobaan}×',
                       style: GoogleFonts.poppins(
                         fontSize: 11,
-                        color: AppColors.textHint,
+                        color: context.hintTextColor,
                       ),
                     ),
                   ],

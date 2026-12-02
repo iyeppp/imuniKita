@@ -6,6 +6,9 @@ import 'package:imunikita/core/sync/sync_queue.dart';
 import 'package:imunikita/features/baby_profile/data/datasources/baby_local_datasource.dart';
 import 'package:imunikita/features/baby_profile/data/datasources/baby_remote_datasource.dart';
 import 'package:imunikita/features/baby_profile/data/models/baby_model.dart';
+import 'package:imunikita/features/education/data/datasources/quiz_score_local_datasource.dart';
+import 'package:imunikita/features/education/data/datasources/quiz_score_remote_datasource.dart';
+import 'package:imunikita/features/education/data/models/quiz_score_model.dart';
 import 'package:imunikita/hive_registrar.g.dart';
 
 class _FakeBabyRemote implements BabyRemoteDatasource {
@@ -56,6 +59,41 @@ class _MemoryBabyLocal extends BabyLocalDatasource {
   Future<BabyModel> update(BabyModel model) async {
     store[model.babyId] = model;
     return model;
+  }
+}
+
+class _FakeQuizRemote implements QuizScoreRemoteDatasource {
+  _FakeQuizRemote(this.scores);
+
+  final List<QuizScoreModel> scores;
+
+  @override
+  Future<List<QuizScoreModel>> getScores(String uid) async => scores;
+
+  @override
+  Future<QuizScoreModel?> getScore(String uid, String quizId) async {
+    for (final score in scores) {
+      if (score.quizId == quizId) return score;
+    }
+    return null;
+  }
+
+  @override
+  Future<void> upsert(String uid, QuizScoreModel score) async {}
+}
+
+class _MemoryQuizLocal extends QuizScoreLocalDatasource {
+  final Map<String, QuizScoreModel> store = {};
+
+  @override
+  Future<Map<String, QuizScoreModel>> getAll() async => Map.of(store);
+
+  @override
+  Future<QuizScoreModel?> getById(String quizId) async => store[quizId];
+
+  @override
+  Future<void> put(QuizScoreModel model) async {
+    store[model.quizId] = model;
   }
 }
 
@@ -228,5 +266,31 @@ void main() {
         expect(await manager.pullAll('uid123'), isFalse);
       },
     );
+
+    test('pullAll menyalin skor kuis dari cloud ke Hive', () async {
+      final quizLocal = _MemoryQuizLocal();
+      final manager = SyncManager(
+        babyLocal: _MemoryBabyLocal(),
+        babyRemote: _FakeBabyRemote([]),
+        quizRemote: _FakeQuizRemote([
+          QuizScoreModel(
+            quizId: 'q1',
+            skor: 4,
+            totalSoal: 5,
+            tanggalPengerjaan: DateTime(2026, 1, 1),
+            attemptCount: 2,
+            riwayatSkor: [3, 4],
+            updatedAt: DateTime(2026, 1, 2),
+          ),
+        ]),
+        quizLocal: quizLocal,
+        syncQueue: SyncQueue(box: outboxBox, handler: (op) async {}),
+      );
+
+      await manager.pullAll('uid123', force: true);
+
+      expect(quizLocal.store.containsKey('q1'), isTrue);
+      expect(quizLocal.store['q1']?.updatedAt, DateTime(2026, 1, 2));
+    });
   });
 }

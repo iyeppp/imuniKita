@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../features/baby_profile/data/datasources/baby_local_datasource.dart';
 import '../../features/baby_profile/data/datasources/baby_remote_datasource.dart';
+import '../../features/education/data/datasources/quiz_score_local_datasource.dart';
 import '../../features/education/data/datasources/quiz_score_remote_datasource.dart';
 import '../../features/growth/data/datasources/growth_local_datasource.dart';
 import '../../features/growth/data/datasources/growth_remote_datasource.dart';
@@ -25,6 +26,7 @@ class SyncManager {
     HealthJournalLocalDatasource? journalLocal,
     HealthJournalRemoteDatasource? journalRemote,
     QuizScoreRemoteDatasource? quizRemote,
+    QuizScoreLocalDatasource? quizLocal,
     SyncQueue? syncQueue,
   }) : _babyLocal = babyLocal ?? const BabyLocalDatasource(),
        _babyRemote =
@@ -55,6 +57,7 @@ class SyncManager {
            (FirebaseBootstrap.isInitialized
                ? FirebaseQuizScoreRemoteDatasource()
                : null),
+       _quizLocal = quizLocal ?? const QuizScoreLocalDatasource(),
        _syncQueue = syncQueue ?? SyncQueue();
 
   final BabyLocalDatasource _babyLocal;
@@ -66,6 +69,7 @@ class SyncManager {
   final HealthJournalLocalDatasource _journalLocal;
   final HealthJournalRemoteDatasource? _journalRemote;
   final QuizScoreRemoteDatasource? _quizRemote;
+  final QuizScoreLocalDatasource _quizLocal;
   final SyncQueue _syncQueue;
 
   static const Duration _pullCooldown = Duration(seconds: 5);
@@ -205,7 +209,11 @@ class SyncManager {
           );
           if (isPendingDelete) continue;
 
-          // Simpan ke remote / local jika perlu
+          final localScore = await _quizLocal.getById(remoteScore.quizId);
+          if (localScore == null ||
+              _isRemoteNewer(remoteScore.updatedAt, localScore.updatedAt)) {
+            await _quizLocal.put(remoteScore);
+          }
         }
       }
     } catch (e) {
