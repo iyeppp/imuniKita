@@ -84,7 +84,7 @@ git push
 2. Pilih repository ImuniKita.
 3. Pada service → **Settings**:
    - **Root Directory**: `backend/api`
-   - **Build Command**: `npm ci && npm run build`
+   - **Build Command**: `npm run build` (dependensi dipasang otomatis oleh Nixpacks)
    - **Start Command**: `npm start`
    - **Healthcheck Path**: `/healthz`
 4. Railway akan memakai Node 20 dari `.nvmrc`.
