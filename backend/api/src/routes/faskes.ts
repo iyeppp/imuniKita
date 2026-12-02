@@ -1,6 +1,13 @@
 import { Router, Response } from 'express';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { AuthenticatedRequest } from '../middleware/auth.js';
-import faskesData from '../data/faskes.json' assert { type: 'json' };
+
+type FaskesItem = { kota?: string; tipe?: string; [key: string]: unknown };
+
+const faskesData = JSON.parse(
+  readFileSync(join(__dirname, '../data/faskes.json'), 'utf8'),
+) as FaskesItem[];
 
 const router = Router();
 
@@ -10,7 +17,9 @@ router.get('/', (req: AuthenticatedRequest, res: Response) => {
 
   if (kota && typeof kota === 'string' && kota.trim() !== '') {
     result = result.filter(
-      (f) => f.kota.toLowerCase() === kota.toLowerCase(),
+      (f) =>
+        typeof f.kota === 'string' &&
+        f.kota.toLowerCase() === kota.toLowerCase(),
     );
   }
 
