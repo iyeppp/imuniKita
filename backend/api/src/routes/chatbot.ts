@@ -1,5 +1,10 @@
 import { Router, Response } from 'express';
 import { AuthenticatedRequest } from '../middleware/auth.js';
+import {
+  OFF_TOPIC_REPLY,
+  isAllowedMessage,
+  isUnsafeReply,
+} from './chatbot_guard.js';
 
 const router = Router();
 
@@ -88,6 +93,16 @@ router.post('/messages', async (req: AuthenticatedRequest, res: Response) => {
     });
   }
 
+  if (!isAllowedMessage(message)) {
+    console.log(
+      `[Chatbot] Ditolak di luar domain (uid=${uid}, length=${message.length}).`,
+    );
+    return res.json({
+      data: { reply: OFF_TOPIC_REPLY },
+      meta: { fetchedAt: new Date().toISOString(), version: '1.0' },
+    });
+  }
+
   const deepseekApiKey = process.env.DEEPSEEK_API_KEY;
   // Dikunci: hanya DeepSeek-V4.1-Flash, tanpa opsi model lain.
   const deepseekModel = 'deepseek-flash';
@@ -108,7 +123,7 @@ router.post('/messages', async (req: AuthenticatedRequest, res: Response) => {
               {
                 role: 'system',
                 content:
-                  'Anda adalah asisten kesehatan anak ramah ImuniKita. Jawab pertanyaan ibu/orang tua dengan ringkas, empati, dan akurat medis dalam Bahasa Indonesia.',
+                  'Anda adalah asisten kesehatan anak ImuniKita. Jawab HANYA pertanyaan seputar imunisasi, KIPI, MPASI/nutrisi, tumbuh kembang, kesehatan ibu & anak, dan fasilitas kesehatan. Jika pengguna meminta topik lain (pemrograman, algoritma, matematika, politik, berita, hiburan, resep masakan, dll), tolak dengan sopan dan arahkan kembali ke topik kesehatan. Jangan pernah menulis kode program atau jawaban di luar domain. Jawab ringkas, empati, dan akurat medis dalam Bahasa Indonesia.',
               },
               {
                 role: 'user',
@@ -128,9 +143,10 @@ router.post('/messages', async (req: AuthenticatedRequest, res: Response) => {
 
       if (response.ok) {
         const json: any = await response.json();
-        const replyText =
+        const candidate =
           json.choices?.[0]?.message?.content ||
           getKeywordFallbackReply(message);
+        const replyText = isUnsafeReply(candidate) ? OFF_TOPIC_REPLY : candidate;
 
         console.log(
           `[Chatbot] DeepSeek reply OK (model: ${deepseekModel}, thinking: disabled).`,

@@ -60,6 +60,11 @@ Untuk memverifikasi Firebase ID Token secara riil di backend:
 - `GET /v1/faskes?kota=&tipe=` — Direktori fasilitas kesehatan
 - `POST /v1/chatbot/messages` — Proxy AI Chatbot ImuniKita
 
+> **Batasan chatbot**: hanya menjawab topik imunisasi, KIPI, MPASI/nutrisi,
+> tumbuh kembang, kesehatan ibu & anak, dan fasilitas kesehatan. Pertanyaan di
+> luar domain (pemrograman, algoritma, matematika, politik, hiburan, dll) akan
+> ditolak dengan pesan sopan sebelum dikirim ke LLM.
+
 ---
 
 ## ☁️ Deploy ke Railway
