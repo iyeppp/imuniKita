@@ -239,13 +239,11 @@ class _FaskesScreenState extends ConsumerState<FaskesScreen> {
                 checkmarkColor: Colors.white,
                 labelStyle: GoogleFonts.poppins(
                   fontSize: 12,
-                  color: aktif ? Colors.white : AppColors.darkText,
+                  color: aktif
+                      ? Colors.white
+                      : Theme.of(context).colorScheme.onSurface,
                   fontWeight: aktif ? FontWeight.w600 : FontWeight.w400,
                 ),
-                side: BorderSide(
-                  color: aktif ? AppColors.teal : AppColors.divider,
-                ),
-                backgroundColor: AppColors.surface,
               );
             },
           ),
