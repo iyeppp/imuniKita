@@ -102,13 +102,13 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('bayi > 18 bulan (semua jadwal lewat) tidak crash', (
+  testWidgets('bayi > 18 bulan (semua jadwal lewat tapi belum selesai) menampilkan peringatan belum selesai', (
     tester,
   ) async {
     await siapkanDanRender(tester, 20);
 
     expect(find.text('Anak 20'), findsWidgets);
-    expect(find.textContaining('Semua imunisasi'), findsOneWidget);
+    expect(find.textContaining('belum selesai'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

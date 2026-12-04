@@ -173,42 +173,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         color: context.secondaryTextColor,
                       ),
                     ),
-                    const SizedBox(height: 24),
-
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryLighter,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppColors.teal.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.info_outline,
-                            size: 18,
-                            color: AppColors.tealDark,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Akun kini tersinkron ke cloud. Jika Anda mendaftar '
-                              'di versi awal aplikasi, silakan daftar ulang memakai '
-                              'email yang sama — data bayi tetap tersimpan di '
-                              'perangkat dan akan diadopsi setelah masuk.',
-                              style: GoogleFonts.poppins(
-                                fontSize: 11.5,
-                                height: 1.35,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                     const SizedBox(height: 28),
 
                     // Email Input Field

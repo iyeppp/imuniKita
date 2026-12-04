@@ -107,12 +107,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           );
 
           // Batasi kalender mulai dari bulan kelahiran bayi (tidak bisa digeser ke sebelum lahir)
-          final firstDay = DateTime(
-            currentBaby.tanggalLahir.year,
-            currentBaby.tanggalLahir.month,
-            1,
-          );
-          final lastDay = DateTime(currentBaby.tanggalLahir.year + 6, 12, 31);
+          final birthDate = _dateOnly(currentBaby.tanggalLahir);
+          final firstDay = DateTime(birthDate.year, birthDate.month, 1);
+          final lastDay = DateTime(birthDate.year + 6, 12, 31);
 
           DateTime effectiveFocusedDay = _focusedDay;
           if (effectiveFocusedDay.isBefore(firstDay)) {
@@ -187,6 +184,24 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       onPageChanged: (focusedDay) {
                         setState(() {
                           _focusedDay = focusedDay;
+                        });
+                      },
+                      onHeaderTapped: (focusedDay) async {
+                        final candidate = _selectedDay ?? focusedDay;
+                        final initial = candidate.isBefore(birthDate)
+                            ? birthDate
+                            : (candidate.isAfter(lastDay) ? lastDay : candidate);
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: initial,
+                          firstDate: birthDate,
+                          lastDate: lastDay,
+                        );
+                        if (picked == null || !mounted) return;
+                        setState(() {
+                          _focusedDay = _dateOnly(picked);
+                          _selectedDay = _focusedDay;
+                          _selectedFilter = 'Semua';
                         });
                       },
                       headerStyle: HeaderStyle(

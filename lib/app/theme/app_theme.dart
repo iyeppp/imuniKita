@@ -4,6 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
 abstract class AppTheme {
+  static final PageTransitionsTheme _noTransitionsTheme = PageTransitionsTheme(
+    builders: {
+      for (final platform in TargetPlatform.values)
+        platform: const _NoTransitionsBuilder(),
+    },
+  );
+
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
@@ -198,6 +205,7 @@ abstract class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       ),
+      pageTransitionsTheme: _noTransitionsTheme,
     );
   }
 
@@ -393,6 +401,7 @@ abstract class AppTheme {
 
       // ── SnackBar ───────────────────────────────────────────────────────
       snackBarTheme: SnackBarThemeData(
+        backgroundColor: darkCard,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         contentTextStyle: GoogleFonts.inter(fontSize: 14, color: darkTextPrimary),
@@ -428,7 +437,23 @@ abstract class AppTheme {
           borderRadius: BorderRadius.all(Radius.circular(20)),
         ),
       ),
+      pageTransitionsTheme: _noTransitionsTheme,
     );
+  }
+}
+
+class _NoTransitionsBuilder extends PageTransitionsBuilder {
+  const _NoTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return child;
   }
 }
 

@@ -105,22 +105,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // ── Dashboard ──────────────────────────────────────────────────────
       GoRoute(
         path: AppRoutes.dashboard,
-        builder: (_, _) => const DashboardScreen(),
+        pageBuilder: (_, state) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: const DashboardScreen(),
+        ),
       ),
 
       // ── Imunisasi & Kalender (nested) ──────────────────────────────────
       GoRoute(
         path: AppRoutes.calendar,
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           DateTime? initialDate;
           if (state.extra is DateTime) {
             initialDate = state.extra as DateTime;
           } else if (state.uri.queryParameters['date'] != null) {
             initialDate = DateTime.tryParse(state.uri.queryParameters['date']!);
           }
-          return CalendarScreen(
-            key: ValueKey(initialDate?.toIso8601String() ?? 'default'),
-            initialDate: initialDate,
+          return NoTransitionPage<void>(
+            key: state.pageKey,
+            child: CalendarScreen(
+              key: ValueKey(initialDate?.toIso8601String() ?? 'default'),
+              initialDate: initialDate,
+            ),
           );
         },
         routes: [
@@ -178,18 +184,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
 
       // ── Direktori Faskes ───────────────────────────────────────────────
-      GoRoute(path: AppRoutes.faskes, builder: (_, _) => const FaskesScreen()),
+      GoRoute(
+        path: AppRoutes.faskes,
+        pageBuilder: (_, state) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: const FaskesScreen(),
+        ),
+      ),
 
       // ── Chatbot ────────────────────────────────────────────────────────
       GoRoute(
         path: AppRoutes.chatbot,
-        builder: (_, _) => const ChatbotScreen(),
+        pageBuilder: (_, state) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: const ChatbotScreen(),
+        ),
       ),
 
       // ── Settings ───────────────────────────────────────────────────────
       GoRoute(
         path: AppRoutes.settings,
-        builder: (_, _) => const SettingsScreen(),
+        pageBuilder: (_, state) => NoTransitionPage<void>(
+          key: state.pageKey,
+          child: const SettingsScreen(),
+        ),
       ),
     ],
   );

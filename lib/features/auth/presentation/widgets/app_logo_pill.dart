@@ -8,16 +8,22 @@ class AppLogoPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDarkMode;
+    final bgColor = isDark ? const Color(0xFF242429) : AppColors.pinkLogo;
+    final borderColor = isDark ? AppColors.teal : AppColors.darkText;
+    final shadowColor = isDark ? AppColors.tealDark : AppColors.darkText;
+    final textColor = isDark ? const Color(0xFFF4F4F5) : AppColors.darkText;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.pinkLogo,
+        color: bgColor,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: AppColors.darkText, width: 2.5),
-        boxShadow: const [
+        border: Border.all(color: borderColor, width: 2.5),
+        boxShadow: [
           BoxShadow(
-            color: AppColors.darkText,
-            offset: Offset(3, 3),
+            color: shadowColor,
+            offset: const Offset(3, 3),
             blurRadius: 0,
           ),
         ],
@@ -37,7 +43,7 @@ class AppLogoPill extends StatelessWidget {
             style: GoogleFonts.baloo2(
               fontSize: 28,
               fontWeight: FontWeight.w800,
-              color: AppColors.darkText,
+              color: textColor,
             ),
           ),
         ],
