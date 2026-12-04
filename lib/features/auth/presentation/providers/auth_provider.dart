@@ -102,6 +102,14 @@ class CurrentUserNotifier extends AsyncNotifier<UserEntity?> {
       // Non-fatal: plugin notifikasi bisa gagal (mis. izin/kanal belum siap), tetapi logout tetap harus berhasil.
     }
 
+    // Skor kuis disimpan per perangkat tanpa userId; bersihkan cache saat
+    // logout agar tidak terlihat oleh akun berikutnya di device yang sama.
+    try {
+      await ref.read(quizScoreLocalDatasourceProvider).clearAll();
+    } catch (_) {
+      // Non-fatal: data cloud tetap menjadi sumber pemulihan saat login lagi.
+    }
+
     ref.invalidateSelf();
   }
 }

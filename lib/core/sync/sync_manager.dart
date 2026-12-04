@@ -115,6 +115,7 @@ class SyncManager {
 
           final localBaby = await _babyLocal.getById(remoteBaby.babyId);
           if (localBaby == null ||
+              localBaby.userId != uid ||
               _isRemoteNewer(remoteBaby.updatedAt, localBaby.updatedAt)) {
             await _babyLocal.add(remoteBaby);
           }
