@@ -24,4 +24,10 @@ class QuizScoreLocalDatasource {
     final box = await _openBox();
     await box.put(model.quizId, model);
   }
+
+  /// Hapus cache skor lokal saat logout agar tidak terbawa ke akun lain.
+  Future<void> clearAll() async {
+    final box = await _openBox();
+    await box.clear();
+  }
 }

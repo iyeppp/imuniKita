@@ -48,9 +48,9 @@ class DataMigration {
     this.journalRemote,
     this.quizRemote,
     this.firestore,
-  })  : _vaccineLocal = vaccineLocal ?? const VaccineLocalDatasource(),
-        _growthLocal = growthLocal ?? const GrowthLocalDatasource(),
-        _journalLocal = journalLocal ?? const HealthJournalLocalDatasource();
+  }) : _vaccineLocal = vaccineLocal ?? const VaccineLocalDatasource(),
+       _growthLocal = growthLocal ?? const GrowthLocalDatasource(),
+       _journalLocal = journalLocal ?? const HealthJournalLocalDatasource();
 
   final BabyRemoteDatasource? babyRemote;
   final VaccineLocalDatasource _vaccineLocal;
@@ -67,6 +67,16 @@ class DataMigration {
     if (FirebaseBootstrap.isInitialized) return FirebaseFirestore.instance;
     return null;
   }
+
+  /// UID akun lokal era UTS dibuat dengan `Uuid().v4()`. Firebase UID
+  /// berbentuk 28 karakter alfanumerik tanpa tanda hubung, sehingga tidak boleh
+  /// dianggap sebagai data legacy (bisa menyebabkan data antar-akun tercampur).
+  static final RegExp _legacyLocalIdPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
+  static bool _isLegacyLocalUserId(String userId) =>
+      _legacyLocalIdPattern.hasMatch(userId);
 
   /// Memeriksa apakah migrasi sudah pernah sukses untuk [newUid].
   Future<bool> isDone(String newUid) async {
@@ -87,7 +97,7 @@ class DataMigration {
 
     final babyBox = await Hive.openBox<BabyModel>(AppConstants.babiesBox);
     final legacyBabies = babyBox.values
-        .where((b) => b.userId != newUid && b.userId.isNotEmpty)
+        .where((b) => b.userId != newUid && _isLegacyLocalUserId(b.userId))
         .toList();
 
     if (legacyBabies.isEmpty) {
@@ -117,12 +127,14 @@ class DataMigration {
 
     int quizScoreCount = 0;
     if (Hive.isBoxOpen(AppConstants.educationQuizScoresBox)) {
-      final quizBox =
-          Hive.box<QuizScoreModel>(AppConstants.educationQuizScoresBox);
+      final quizBox = Hive.box<QuizScoreModel>(
+        AppConstants.educationQuizScoresBox,
+      );
       quizScoreCount = quizBox.length;
     } else {
-      final quizBox =
-          await Hive.openBox<QuizScoreModel>(AppConstants.educationQuizScoresBox);
+      final quizBox = await Hive.openBox<QuizScoreModel>(
+        AppConstants.educationQuizScoresBox,
+      );
       quizScoreCount = quizBox.length;
     }
 
@@ -149,7 +161,9 @@ class DataMigration {
 
     if (await isDone(newUid)) {
       if (kDebugMode) {
-        debugPrint('DataMigration: Migrasi untuk $newUid sudah pernah dilakukan.');
+        debugPrint(
+          'DataMigration: Migrasi untuk $newUid sudah pernah dilakukan.',
+        );
       }
       return const MigrationSummary(
         babyCount: 0,
@@ -168,7 +182,7 @@ class DataMigration {
 
     final babyBox = await Hive.openBox<BabyModel>(AppConstants.babiesBox);
     final legacyBabies = babyBox.values
-        .where((b) => b.userId != newUid && b.userId.isNotEmpty)
+        .where((b) => b.userId != newUid && _isLegacyLocalUserId(b.userId))
         .toList();
 
     // Rewrite hanya BabyModel.userId -> newUid di Hive lokal
@@ -179,15 +193,30 @@ class DataMigration {
 
     // Upload batch via set() per dokumen
     final effectiveBabyRemote =
-        babyRemote ?? (FirebaseBootstrap.isInitialized ? FirebaseBabyRemoteDatasource() : null);
+        babyRemote ??
+        (FirebaseBootstrap.isInitialized
+            ? FirebaseBabyRemoteDatasource()
+            : null);
     final effectiveVaccineRemote =
-        vaccineRemote ?? (FirebaseBootstrap.isInitialized ? FirebaseVaccineRemoteDatasource() : null);
+        vaccineRemote ??
+        (FirebaseBootstrap.isInitialized
+            ? FirebaseVaccineRemoteDatasource()
+            : null);
     final effectiveGrowthRemote =
-        growthRemote ?? (FirebaseBootstrap.isInitialized ? FirebaseGrowthRemoteDatasource() : null);
+        growthRemote ??
+        (FirebaseBootstrap.isInitialized
+            ? FirebaseGrowthRemoteDatasource()
+            : null);
     final effectiveJournalRemote =
-        journalRemote ?? (FirebaseBootstrap.isInitialized ? FirebaseHealthJournalRemoteDatasource() : null);
+        journalRemote ??
+        (FirebaseBootstrap.isInitialized
+            ? FirebaseHealthJournalRemoteDatasource()
+            : null);
     final effectiveQuizRemote =
-        quizRemote ?? (FirebaseBootstrap.isInitialized ? FirebaseQuizScoreRemoteDatasource() : null);
+        quizRemote ??
+        (FirebaseBootstrap.isInitialized
+            ? FirebaseQuizScoreRemoteDatasource()
+            : null);
 
     final now = DateTime.now();
 
@@ -198,7 +227,11 @@ class DataMigration {
 
       final schedules = await _vaccineLocal.getByBaby(baby.babyId);
       if (effectiveVaccineRemote != null && schedules.isNotEmpty) {
-        await effectiveVaccineRemote.upsertBatch(newUid, baby.babyId, schedules);
+        await effectiveVaccineRemote.upsertBatch(
+          newUid,
+          baby.babyId,
+          schedules,
+        );
       }
 
       final records = await _growthLocal.getByBaby(baby.babyId);
@@ -217,9 +250,11 @@ class DataMigration {
     }
 
     // Kuis Skor
-    if (effectiveQuizRemote != null && Hive.isBoxOpen(AppConstants.educationQuizScoresBox)) {
-      final quizBox =
-          Hive.box<QuizScoreModel>(AppConstants.educationQuizScoresBox);
+    if (effectiveQuizRemote != null &&
+        Hive.isBoxOpen(AppConstants.educationQuizScoresBox)) {
+      final quizBox = Hive.box<QuizScoreModel>(
+        AppConstants.educationQuizScoresBox,
+      );
       for (final score in quizBox.values) {
         await effectiveQuizRemote.upsert(newUid, score);
       }
@@ -228,14 +263,16 @@ class DataMigration {
     // Write syncMeta/main di Firestore
     final firestore = _effectiveFirestore;
     if (firestore != null) {
-      await firestore.collection('users').doc(newUid).collection('syncMeta').doc('main').set(
-        {
-          'schemaVersion': 1,
-          'migratedAt': Timestamp.fromDate(now),
-          'lastPullAt': Timestamp.fromDate(now),
-        },
-        SetOptions(merge: true),
-      );
+      await firestore
+          .collection('users')
+          .doc(newUid)
+          .collection('syncMeta')
+          .doc('main')
+          .set({
+            'schemaVersion': 1,
+            'migratedAt': Timestamp.fromDate(now),
+            'lastPullAt': Timestamp.fromDate(now),
+          }, SetOptions(merge: true));
     }
 
     // Commit penanda migrasi lokal

@@ -47,17 +47,28 @@ class FakeVaccineRemoteDatasource implements VaccineRemoteDatasource {
   final Map<String, VaccineScheduleModel> items = {};
 
   @override
-  Future<List<VaccineScheduleModel>> getSchedules(String uid, String babyId) async {
+  Future<List<VaccineScheduleModel>> getSchedules(
+    String uid,
+    String babyId,
+  ) async {
     return items.values.where((s) => s.babyId == babyId).toList();
   }
 
   @override
-  Future<void> upsert(String uid, String babyId, VaccineScheduleModel schedule) async {
+  Future<void> upsert(
+    String uid,
+    String babyId,
+    VaccineScheduleModel schedule,
+  ) async {
     items[schedule.scheduleId] = schedule;
   }
 
   @override
-  Future<void> upsertBatch(String uid, String babyId, List<VaccineScheduleModel> schedules) async {
+  Future<void> upsertBatch(
+    String uid,
+    String babyId,
+    List<VaccineScheduleModel> schedules,
+  ) async {
     for (final s in schedules) {
       items[s.scheduleId] = s;
     }
@@ -78,7 +89,11 @@ class FakeGrowthRemoteDatasource implements GrowthRemoteDatasource {
   }
 
   @override
-  Future<void> upsert(String uid, String babyId, GrowthRecordModel record) async {
+  Future<void> upsert(
+    String uid,
+    String babyId,
+    GrowthRecordModel record,
+  ) async {
     items[record.recordId] = record;
   }
 
@@ -88,7 +103,8 @@ class FakeGrowthRemoteDatasource implements GrowthRemoteDatasource {
   }
 }
 
-class FakeHealthJournalRemoteDatasource implements HealthJournalRemoteDatasource {
+class FakeHealthJournalRemoteDatasource
+    implements HealthJournalRemoteDatasource {
   final Map<String, HealthJournalModel> items = {};
 
   @override
@@ -107,7 +123,11 @@ class FakeHealthJournalRemoteDatasource implements HealthJournalRemoteDatasource
   }
 
   @override
-  Future<void> upsert(String uid, String babyId, HealthJournalModel journal) async {
+  Future<void> upsert(
+    String uid,
+    String babyId,
+    HealthJournalModel journal,
+  ) async {
     items[journal.journalId] = journal;
   }
 
@@ -121,10 +141,12 @@ class FakeQuizScoreRemoteDatasource implements QuizScoreRemoteDatasource {
   final Map<String, QuizScoreModel> items = {};
 
   @override
-  Future<List<QuizScoreModel>> getScores(String uid) async => items.values.toList();
+  Future<List<QuizScoreModel>> getScores(String uid) async =>
+      items.values.toList();
 
   @override
-  Future<QuizScoreModel?> getScore(String uid, String quizId) async => items[quizId];
+  Future<QuizScoreModel?> getScore(String uid, String quizId) async =>
+      items[quizId];
 
   @override
   Future<void> upsert(String uid, QuizScoreModel score) async {
@@ -166,10 +188,18 @@ void main() {
     SharedPreferences.setMockInitialValues({});
 
     babyBox = await Hive.openBox<BabyModel>(AppConstants.babiesBox);
-    scheduleBox = await Hive.openBox<VaccineScheduleModel>(AppConstants.vaccineSchedulesBox);
-    growthBox = await Hive.openBox<GrowthRecordModel>(AppConstants.growthRecordsBox);
-    journalBox = await Hive.openBox<HealthJournalModel>(AppConstants.healthJournalsBox);
-    quizBox = await Hive.openBox<QuizScoreModel>(AppConstants.educationQuizScoresBox);
+    scheduleBox = await Hive.openBox<VaccineScheduleModel>(
+      AppConstants.vaccineSchedulesBox,
+    );
+    growthBox = await Hive.openBox<GrowthRecordModel>(
+      AppConstants.growthRecordsBox,
+    );
+    journalBox = await Hive.openBox<HealthJournalModel>(
+      AppConstants.healthJournalsBox,
+    );
+    quizBox = await Hive.openBox<QuizScoreModel>(
+      AppConstants.educationQuizScoresBox,
+    );
 
     await babyBox.clear();
     await scheduleBox.clear();
@@ -193,90 +223,93 @@ void main() {
   });
 
   group('B6-1 s/d B6-6 DataMigration Tests', () {
-    test('detectLegacyData mendeteksi data domain lokal milik userId lama', () async {
-      const oldUserId = 'legacy-local-uuid';
-      const newUid = 'firebase-uid-001';
+    test(
+      'detectLegacyData mendeteksi data domain lokal milik userId lama',
+      () async {
+        const oldUserId = '11111111-1111-4111-8111-111111111111';
+        const newUid = 'firebase-uid-001';
 
-      // Seed 2 bayi + 13 jadwal + 1 growth + 1 jurnal + 1 quiz score
-      final baby1 = BabyModel(
-        babyId: 'b1',
-        userId: oldUserId,
-        namaAnak: 'Ahmad',
-        tanggalLahir: DateTime(2026, 1, 1),
-        jenisKelamin: 'L',
-        createdAt: DateTime.now(),
-      );
-      final baby2 = BabyModel(
-        babyId: 'b2',
-        userId: oldUserId,
-        namaAnak: 'Aisyah',
-        tanggalLahir: DateTime(2026, 2, 1),
-        jenisKelamin: 'P',
-        createdAt: DateTime.now(),
-      );
-      await babyBox.put(baby1.babyId, baby1);
-      await babyBox.put(baby2.babyId, baby2);
+        // Seed 2 bayi + 13 jadwal + 1 growth + 1 jurnal + 1 quiz score
+        final baby1 = BabyModel(
+          babyId: 'b1',
+          userId: oldUserId,
+          namaAnak: 'Ahmad',
+          tanggalLahir: DateTime(2026, 1, 1),
+          jenisKelamin: 'L',
+          createdAt: DateTime.now(),
+        );
+        final baby2 = BabyModel(
+          babyId: 'b2',
+          userId: oldUserId,
+          namaAnak: 'Aisyah',
+          tanggalLahir: DateTime(2026, 2, 1),
+          jenisKelamin: 'P',
+          createdAt: DateTime.now(),
+        );
+        await babyBox.put(baby1.babyId, baby1);
+        await babyBox.put(baby2.babyId, baby2);
 
-      final schedule = VaccineScheduleModel(
-        scheduleId: 's1',
-        babyId: 'b1',
-        namaVaksin: 'BCG',
-        deskripsi: 'Vaksin BCG',
-        usiaBulanTarget: 1,
-        tanggalTarget: DateTime.now(),
-        status: 'BELUM',
-      );
-      await scheduleBox.put(schedule.scheduleId, schedule);
+        final schedule = VaccineScheduleModel(
+          scheduleId: 's1',
+          babyId: 'b1',
+          namaVaksin: 'BCG',
+          deskripsi: 'Vaksin BCG',
+          usiaBulanTarget: 1,
+          tanggalTarget: DateTime.now(),
+          status: 'BELUM',
+        );
+        await scheduleBox.put(schedule.scheduleId, schedule);
 
-      final growth = GrowthRecordModel(
-        recordId: 'g1',
-        babyId: 'b1',
-        tanggalPengukuran: DateTime.now(),
-        beratBadan: 4.5,
-        tinggiBadan: 55.0,
-      );
-      await growthBox.put(growth.recordId, growth);
+        final growth = GrowthRecordModel(
+          recordId: 'g1',
+          babyId: 'b1',
+          tanggalPengukuran: DateTime.now(),
+          beratBadan: 4.5,
+          tinggiBadan: 55.0,
+        );
+        await growthBox.put(growth.recordId, growth);
 
-      final journal = HealthJournalModel(
-        journalId: 'j1',
-        babyId: 'b1',
-        tanggalCatatan: DateTime.now(),
-        isiCatatan: 'Anak sehat',
-        gejala: [],
-      );
-      await journalBox.put(journal.journalId, journal);
+        final journal = HealthJournalModel(
+          journalId: 'j1',
+          babyId: 'b1',
+          tanggalCatatan: DateTime.now(),
+          isiCatatan: 'Anak sehat',
+          gejala: [],
+        );
+        await journalBox.put(journal.journalId, journal);
 
-      final quiz = QuizScoreModel(
-        quizId: 'q1',
-        skor: 5,
-        totalSoal: 5,
-        tanggalPengerjaan: DateTime.now(),
-      );
-      await quizBox.put(quiz.quizId, quiz);
+        final quiz = QuizScoreModel(
+          quizId: 'q1',
+          skor: 5,
+          totalSoal: 5,
+          tanggalPengerjaan: DateTime.now(),
+        );
+        await quizBox.put(quiz.quizId, quiz);
 
-      final migration = DataMigration(
-        babyRemote: babyRemote,
-        vaccineLocal: const VaccineLocalDatasource(),
-        vaccineRemote: vaccineRemote,
-        growthLocal: const GrowthLocalDatasource(),
-        growthRemote: growthRemote,
-        journalLocal: const HealthJournalLocalDatasource(),
-        journalRemote: journalRemote,
-        quizRemote: quizRemote,
-      );
+        final migration = DataMigration(
+          babyRemote: babyRemote,
+          vaccineLocal: const VaccineLocalDatasource(),
+          vaccineRemote: vaccineRemote,
+          growthLocal: const GrowthLocalDatasource(),
+          growthRemote: growthRemote,
+          journalLocal: const HealthJournalLocalDatasource(),
+          journalRemote: journalRemote,
+          quizRemote: quizRemote,
+        );
 
-      final summary = await migration.detectLegacyData(newUid);
+        final summary = await migration.detectLegacyData(newUid);
 
-      expect(summary.babyCount, equals(2));
-      expect(summary.scheduleCount, equals(1));
-      expect(summary.growthCount, equals(1));
-      expect(summary.journalCount, equals(1));
-      expect(summary.quizScoreCount, equals(1));
-      expect(summary.hasData, isTrue);
-    });
+        expect(summary.babyCount, equals(2));
+        expect(summary.scheduleCount, equals(1));
+        expect(summary.growthCount, equals(1));
+        expect(summary.journalCount, equals(1));
+        expect(summary.quizScoreCount, equals(1));
+        expect(summary.hasData, isTrue);
+      },
+    );
 
     test('run mengeksekusi migrasi, rewrite BabyModel.userId, upload ke remote, dan idempoten', () async {
-      const oldUserId = 'legacy-local-uuid';
+      const oldUserId = '11111111-1111-4111-8111-111111111111';
       const newUid = 'firebase-uid-001';
 
       final baby1 = BabyModel(
@@ -331,5 +364,40 @@ void main() {
       final secondSummary = await migration.run(newUid);
       expect(secondSummary.totalRecords, equals(0));
     });
+
+    test(
+      'detectLegacyData tidak mengadopsi bayi milik akun Firebase lain',
+      () async {
+        const otherFirebaseUid = 'AbCdEf1234567890AbCdEf12345';
+        const newUid = 'firebase-uid-002';
+
+        final baby = BabyModel(
+          babyId: 'b-other',
+          userId: otherFirebaseUid,
+          namaAnak: 'Anak Akun Lain',
+          tanggalLahir: DateTime(2026, 1, 1),
+          jenisKelamin: 'L',
+          createdAt: DateTime.now(),
+        );
+        await babyBox.put(baby.babyId, baby);
+
+        final migration = DataMigration(
+          babyRemote: babyRemote,
+          vaccineLocal: const VaccineLocalDatasource(),
+          vaccineRemote: vaccineRemote,
+          growthLocal: const GrowthLocalDatasource(),
+          growthRemote: growthRemote,
+          journalLocal: const HealthJournalLocalDatasource(),
+          journalRemote: journalRemote,
+          quizRemote: quizRemote,
+        );
+
+        final summary = await migration.detectLegacyData(newUid);
+
+        expect(summary.babyCount, isZero);
+        expect(summary.hasData, isFalse);
+        expect(babyBox.get('b-other')?.userId, equals(otherFirebaseUid));
+      },
+    );
   });
 }

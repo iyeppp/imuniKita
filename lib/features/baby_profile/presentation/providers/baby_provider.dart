@@ -49,6 +49,11 @@ final babyNotifierProvider =
 final babyByIdProvider = FutureProvider.family<BabyEntity?, String>((
   ref,
   babyId,
-) {
-  return ref.read(babyRepositoryProvider).getBabyById(babyId);
+) async {
+  final userId = await LocalStorageService.getCurrentUserId();
+  if (userId == null) return null;
+
+  final baby = await ref.read(babyRepositoryProvider).getBabyById(babyId);
+  if (baby == null || baby.userId != userId) return null;
+  return baby;
 });

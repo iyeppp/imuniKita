@@ -267,6 +267,44 @@ void main() {
       },
     );
 
+    test(
+      'pullAll memperbaiki userId lokal yang salah akibat migrasi lama',
+      () async {
+        final local = _MemoryBabyLocal();
+        await local.add(
+          BabyModel(
+            babyId: 'b1',
+            userId: 'wrong-account-uid',
+            namaAnak: 'Aira',
+            tanggalLahir: DateTime(2026, 1, 1),
+            jenisKelamin: 'Perempuan',
+            createdAt: DateTime(2026, 1, 1),
+            updatedAt: DateTime(2026, 1, 2),
+          ),
+        );
+
+        final manager = SyncManager(
+          babyLocal: local,
+          babyRemote: _FakeBabyRemote([
+            BabyModel(
+              babyId: 'b1',
+              userId: 'uid123',
+              namaAnak: 'Aira',
+              tanggalLahir: DateTime(2026, 1, 1),
+              jenisKelamin: 'Perempuan',
+              createdAt: DateTime(2026, 1, 1),
+              updatedAt: DateTime(2026, 1, 2),
+            ),
+          ]),
+          syncQueue: SyncQueue(box: outboxBox, handler: (op) async {}),
+        );
+
+        await manager.pullAll('uid123', force: true);
+
+        expect(local.store['b1']?.userId, equals('uid123'));
+      },
+    );
+
     test('pullAll menyalin skor kuis dari cloud ke Hive', () async {
       final quizLocal = _MemoryQuizLocal();
       final manager = SyncManager(
