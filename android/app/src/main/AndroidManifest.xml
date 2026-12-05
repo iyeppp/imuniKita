@@ -43,6 +43,14 @@
             android:name="flutterEmbedding"
             android:value="2" />
 
+        <!-- FCM memakai channel & ikon yang sama dengan notifikasi lokal -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="imunikita_reminders" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_imunikita" />
+
         <!-- Receiver untuk notifikasi terjadwal (flutter_local_notifications) -->
         <receiver android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />

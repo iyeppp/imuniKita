@@ -1,239 +1,171 @@
 # 👶 ImuniKita
 
-**ImuniKita** adalah aplikasi mobile untuk memantau **imunisasi** dan **tumbuh kembang anak**.
-Aplikasi ini membantu orang tua mengingat jadwal vaksin nasional, mencatat reaksi pasca
-imunisasi (KIPI), memantau kurva pertumbuhan, hingga mencari fasilitas kesehatan terdekat.
+**ImuniKita** adalah aplikasi mobile untuk memantau **imunisasi**, **tumbuh kembang anak**, dan **kesehatan ibu & anak**. Aplikasi membantu orang tua mengingat jadwal vaksin nasional, mencatat reaksi pasca imunisasi (KIPI), memantau kurva pertumbuhan, mengelola jurnal kesehatan, membaca konten edukasi, menemukan fasilitas kesehatan terdekat, dan berkonsultasi dengan asisten kesehatan **ImuniBot**.
 
-> **Status proyek:** prototipe (fase UTS Praktikum Pemrograman Mobile).
-> Seluruh data disimpan **offline di perangkat** (Hive CE) — **belum** memakai backend.
-> Rencana fase berikutnya: sinkronisasi Firebase/Firestore tanpa menulis ulang UI.
+Aplikasi dibangun dengan **Flutter** menggunakan pendekatan **offline-first**: data tetap dapat dibaca dan ditulis tanpa jaringan, lalu disinkronkan ke **Cloud Firestore** saat koneksi tersedia.
 
 [![CI](https://github.com/iyeppp/imuniKita/actions/workflows/ci.yaml/badge.svg)](https://github.com/iyeppp/imuniKita/actions/workflows/ci.yaml)
 ![Flutter](https://img.shields.io/badge/Flutter-stable-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-%5E3.13.2-0175C2?logo=dart&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS-lightgrey)
+![Backend](https://img.shields.io/badge/Backend-Node.js%2020%20%2B%20Express-339933?logo=node.js&logoColor=white)
 
 ---
 
 ## 📑 Daftar Isi
 
+- [Tentang Aplikasi](#-tentang-aplikasi)
 - [Fitur Utama](#-fitur-utama)
+- [Arsitektur & Alur Data](#-arsitektur--alur-data)
 - [Teknologi](#-teknologi)
+- [Keamanan & Privasi](#-keamanan--privasi)
+- [Sinkronisasi & Mode Offline](#-sinkronisasi--mode-offline)
+- [Struktur Proyek](#-struktur-proyek)
+- [Model Data & Skema Cloud](#-model-data--skema-cloud)
 - [Prasyarat](#-prasyarat)
 - [Setup & Menjalankan](#-setup--menjalankan)
-- [Data Dummy & Data Bawaan](#-data-dummy--data-bawaan)
-- [Skenario Simulasi Demo](#-skenario-simulasi-demo)
-- [Struktur Proyek](#-struktur-proyek)
-- [Catatan Implementasi](#-catatan-implementasi)
+- [Build & Distribusi](#-build--distribusi)
+- [Backend & Deployment](#-backend--deployment)
+- [Data Bawaan & Konten](#-data-bawaan--konten)
+- [Alur Penggunaan](#-alur-penggunaan)
+- [Pengujian & CI](#-pengujian--ci)
 - [Troubleshooting](#-troubleshooting)
+
+---
+
+## 🧭 Tentang Aplikasi
+
+ImuniKita dirancang untuk membantu orang tua dalam satu alur yang utuh:
+
+- Menyimpan profil satu atau beberapa anak.
+- Menghasilkan jadwal imunisasi nasional secara otomatis berdasarkan tanggal lahir.
+- Mengingatkan jadwal vaksin H-7 dan H-1.
+- Mencatat imunisasi yang sudah dilakukan beserta KIPI.
+- Memantau berat badan, tinggi badan, dan lingkar kepala terhadap standar WHO.
+- Mencatat jurnal kesehatan harian.
+- Menyajikan artikel, video, dan kuis edukasi.
+- Menampilkan direktori fasilitas kesehatan dengan peta.
+- Menyediakan **ImuniBot**, asisten AI yang dibatasi pada topik kesehatan ibu & anak.
+
+Data akun dan data domain tersinkron ke cloud sehingga dapat diakses dari perangkat lain dengan akun yang sama.
 
 ---
 
 ## ✨ Fitur Utama
 
 | Fitur | Ringkasan |
-|-------|-----------|
-| **Autentikasi & Onboarding** | Splash, 3 slide onboarding, register/login lokal, sesi disimpan di `SharedPreferences` |
-| **Profil Anak** | Tambah/ubah/hapus profil bayi (CRUD), foto profil, dukungan **bayi aktif** untuk anak ke-2 dst. |
-| **Imunisasi** | 13 jadwal nasional dibuat otomatis saat anak didaftarkan; kalender ber-marker status, timeline, dan halaman detail + catatan KIPI |
-| **Pengingat Otomatis** | Notifikasi lokal **H-7 & H-1** sebelum jadwal, dapat dinyalakan/dimatikan per akun |
-| **Pertumbuhan** | Grafik berat/tinggi/lingkar kepala (`fl_chart`) dengan garis referensi median WHO |
-| **Jurnal Kesehatan** | Catatan harian, suhu tubuh, gejala, dan tautan ke jadwal vaksin tertentu |
-| **Edukasi** | Artikel, video, dan kuis interaktif dengan filter kategori |
-| **Direktori Faskes** | Daftar faskes + peta OpenStreetMap, tombol telepon & navigasi |
-| **ImuniBot** | Chatbot rule-based berbahasa Indonesia (mock, tanpa backend) |
+|---|---|
+| **Autentikasi** | Registrasi dan login email/password melalui Firebase Auth, reset password, sesi persisten, dan profil pengguna di Firestore |
+| **Onboarding** | Splash screen dan tiga slide pengenalan aplikasi |
+| **Profil Anak** | Tambah, ubah, hapus profil anak; foto profil; dukungan banyak anak dengan bayi aktif |
+| **Imunisasi** | 13 jadwal imunisasi nasional dibuat otomatis; kalender berstatus, timeline, detail vaksin, dan pencatatan KIPI |
+| **Pengingat H-7/H-1** | Notifikasi lokal berbasis `zonedSchedule`; tetap berjalan saat aplikasi tertutup dan tanpa internet |
+| **Push Notification (opsional)** | FCM untuk pengingat lintas perangkat, dipicu GitHub Actions tanpa Cloud Functions |
+| **Pertumbuhan** | Grafik berat badan, tinggi badan, dan lingkar kepala dengan referensi WHO |
+| **Jurnal Kesehatan** | Catatan harian, suhu tubuh, gejala, dan tautan ke jadwal vaksin |
+| **Edukasi** | Artikel, video, dan kuis interaktif dari REST API dengan cache offline |
+| **Direktori Faskes** | Daftar dan peta OpenStreetMap, filter kota/tipe, tombol telepon dan navigasi |
+| **ImuniBot** | Asisten AI untuk topik imunisasi, KIPI, MPASI/nutrisi, tumbuh kembang, dan faskes |
+| **Mode Gelap** | Tema terang/gelap dengan warna teks adaptif di seluruh layar |
+| **Multi-Perangkat** | Sinkronisasi bayi, jadwal, pertumbuhan, jurnal, dan skor kuis melalui Firestore |
+| **Offline-First** | Semua data domain dapat dibaca/ditulis tanpa jaringan dan disinkronkan otomatis saat online |
+
+---
+
+## 🏗️ Arsitektur & Alur Data
+
+```mermaid
+graph TD
+    UI["Presentation · Riverpod · Screens · Widgets"] --> UC["Domain · Entities · Use Cases"]
+    UC --> REPO["Data · Repository Implementations"]
+    REPO --> HIVE["Hive CE · Local Cache"]
+    REPO --> OUTBOX["Sync Outbox · Hive"]
+    OUTBOX --> FIREBASE["Cloud Firestore"]
+    REPO --> FIREBASE
+    UI --> REST["REST API · Dio"]
+    REST --> BACKEND["Backend Node.js/Express"]
+    BACKEND --> CONTENT["Konten Edukasi & Faskes"]
+    BACKEND --> AI["DeepSeek API · ImuniBot"]
+    UI --> NOTIF["Local Notifications"]
+    FIREBASE --> GHA["GitHub Actions · Reminder FCM"]
+    GHA --> FCM["FCM HTTP v1"]
+```
+
+Prinsip utama:
+
+1. **UI tidak diubah saat sumber data berubah** — presentation hanya memanggil use case/provider.
+2. **Hive adalah sumber lokal** — aplikasi tetap responsif dan dapat dipakai offline.
+3. **Outbox menyimpan mutasi** — penulisan ke Firestore diantrekan dan diulang saat online.
+4. **Last-Write-Wins** — konflik diselesaikan menggunakan `updatedAt`.
+5. **Firestore adalah sumber lintas perangkat** — data ditarik saat login, pembukaan data, dan pull-to-refresh.
 
 ---
 
 ## 🧰 Teknologi
 
 | Kategori | Paket / Tools |
-|----------|---------------|
+|---|---|
 | Bahasa & Framework | Dart, Flutter (stable) |
 | State Management | `flutter_riverpod` |
 | Navigasi | `go_router` |
-| Database Lokal | `hive_ce` + `hive_ce_flutter` (code generation) |
-| Notifikasi | `flutter_local_notifications` + `timezone` |
-| Penyimpanan Sesi | `shared_preferences` |
+| Database Lokal | `hive_ce`, `hive_ce_flutter` |
+| Backend Cloud | Firebase Core, Firebase Auth, Cloud Firestore, Firebase Messaging |
+| Jaringan | `dio`, `connectivity_plus` |
+| Sesi Aman | `flutter_secure_storage`, `shared_preferences` |
+| Notifikasi | `flutter_local_notifications`, `timezone` |
 | Charting | `fl_chart` |
 | Kalender | `table_calendar` |
-| Peta | `flutter_map` + `latlong2` (OpenStreetMap) |
-| Konten HTML | `flutter_html` |
-| Lain-lain | `uuid`, `intl`, `image_picker`, `url_launcher`, `share_plus`, `cached_network_image`, `google_fonts`, `package_info_plus` |
-| Kualitas Kode | `flutter_lints`, `flutter_test`, GitHub Actions |
+| Peta | `flutter_map`, `latlong2` (OpenStreetMap) |
+| Konten | `flutter_html`, `cached_network_image` |
+| Media & Berbagi | `image_picker`, `share_plus`, `url_launcher` |
+| Utilitas | `uuid`, `intl`, `google_fonts`, `package_info_plus` |
+| Backend | Node.js 20, TypeScript, Express, Firebase Admin SDK |
+| Deployment Backend | Railway |
+| Pengujian | `flutter_test`, unit/widget test, GitHub Actions |
 
 ---
 
-## 📋 Prasyarat
+## 🔐 Keamanan & Privasi
 
-Pastikan hal-hal berikut sudah terpasang sebelum menjalankan proyek:
-
-- **Flutter SDK** (channel **stable**) — Dart sesuai `environment` di `pubspec.yaml` (`^3.13.2`).
-- **JDK 17** — wajib untuk *desugaring* `flutter_local_notifications`.
-- **Android SDK** + Emulator Android 8.0+ (atau perangkat fisik). Compile/target SDK mengikuti versi Flutter.
-- Untuk iOS: **Xcode** + CocoaPods (macOS saja).
-
-Cek instalasi:
-
-```bash
-flutter --version
-flutter doctor
-```
+- **Autentikasi Firebase** — password tidak pernah disimpan aplikasi.
+- **Firestore rules owner-only** — pengguna hanya dapat membaca/menulis data di bawah `users/{uid}` miliknya.
+- **Verifikasi ID token** — setiap request ke REST API wajib menyertakan Firebase ID token yang valid.
+- **Service account hanya di server** — credential Firebase Admin dibaca dari environment Railway, tidak pernah dikirim ke aplikasi.
+- **API key LLM hanya di server** — `DEEPSEEK_API_KEY` tidak ada di APK.
+- **Rate limit chatbot** — maksimal 20 pesan per menit per pengguna.
+- **Batas input** — pesan chatbot maksimal 1000 karakter; body request dibatasi 16 KB.
+- **Guardrail topik** — ImuniBot menolak pertanyaan di luar domain kesehatan sebelum memanggil LLM.
+- **Foto profil anak** — disimpan lokal di folder aplikasi dan tidak diunggah ke cloud.
+- **Logout** — sesi, token FCM perangkat, pengingat lokal, dan cache skor kuis dibersihkan; data domain tetap tersedia untuk login berikutnya.
+- **Konfigurasi sensitif** — `google-services.json`, `firebase_options.dart`, `GoogleService-Info.plist`, `.env`, dan service account tidak di-commit.
 
 ---
 
-## 🚀 Setup & Menjalankan
+## 🔄 Sinkronisasi & Mode Offline
 
-1. **Clone repositori**
+### Alur tulis
 
-   ```bash
-   git clone https://github.com/iyeppp/imuniKita.git
-   cd imuniKita
-   ```
+1. Repository menyimpan perubahan ke **Hive** terlebih dahulu.
+2. Perubahan dimasukkan ke **Sync Outbox**.
+3. Jika online, outbox dikuras ke **Firestore**.
+4. Jika offline, operasi tetap tersimpan dan dikirim saat koneksi pulih.
 
-2. **Pasang dependensi**
+### Alur baca
 
-   ```bash
-   flutter pub get
-   ```
+1. UI membaca data dari **Hive**.
+2. Saat online, aplikasi menarik data terbaru dari Firestore.
+3. Data remote dibandingkan dengan lokal menggunakan `updatedAt` (LWW).
+4. `syncRevisionProvider` memicu provider data membaca ulang Hive.
 
-3. **Siapkan konfigurasi Firebase (wajib untuk build Firebase)**
+### Kapan pull dijalankan
 
-   File konfigurasi Firebase **tidak di-commit** karena berisi API key:
-   `android/app/google-services.json`, `lib/firebase_options.dart`,
-   `ios/Runner/GoogleService-Info.plist`, dan `web/firebase-messaging-sw.js`.
-   Generate secara lokal setelah clone:
+- Setelah login/registrasi.
+- Saat daftar bayi pertama kali dibaca.
+- Saat pull-to-refresh di Dashboard.
+- Saat koneksi pulih, outbox dikuras otomatis.
 
-   ```bash
-   dart pub global activate flutterfire_cli   # sekali saja
-   firebase login
-   dart pub global run flutterfire_cli:flutterfire configure -p imunikita-dev-f --platforms=android,ios,web
-   ```
-
-   CI memakai template non-secret `tool/firebase_options.ci.dart`, jadi tidak
-   perlu menambahkan API key ke repository. Detail rotasi/restriksi key ada di
-   `docs/auth-session.md` §6.
-
-4. **Jalankan aplikasi**
-
-   ```bash
-   flutter run
-   ```
-
-   Pilih perangkat saat diminta, atau tentukan langsung:
-
-   ```bash
-   flutter devices
-   flutter run -d <device_id>
-   ```
-
-Kode hasil generator Hive (`*.g.dart`, `hive_registrar.g.dart`) **sudah ikut di-commit**,
-jadi langkah code generation **tidak diperlukan** hanya untuk menjalankan aplikasi.
-
----
-
-## 🧸 Data Dummy & Data Bawaan
-
-Aplikasi ini **tidak menyediakan akun bawaan** (tidak ada seeding otomatis). Saat pertama
-kali dijalankan, Anda memulai dari keadaan bersih lalu membuat akun & data sendiri lewat
-alur registrasi. Hal ini disengaja agar data demo benar-benar tersimpan di perangkat Anda.
-
-### 1. Data master & konten bawaan (hardcoded)
-
-Data berikut sudah tersedia di aplikasi tanpa perlu diinput:
-
-| Data | Jumlah | Sumber |
-|------|--------|--------|
-| Jadwal imunisasi nasional (di-generate per anak) | **13 vaksin** (usia 0–18 bulan) | `lib/core/constants/vaccine_schedule.dart` |
-| Fasilitas kesehatan (3 kota, 4 tipe) | **14 faskes** | `lib/features/faskes/data/datasources/faskes_mock_datasource.dart` |
-| Artikel edukasi | **8 artikel** | `lib/features/education/data/datasources/education_mock_datasource.dart` |
-| Video edukasi | **6 video** | idem |
-| Kuis interaktif | **3 kuis (15 soal)** | idem |
-| Knowledge base ImuniBot | **31 grup keyword** | `lib/features/chatbot/data/datasources/chatbot_mock_datasource.dart` |
-| Referensi pertumbuhan WHO | median, −2SD, +2SD (BB/TB/LK) | `lib/core/constants/who_growth_reference.dart` |
-
-### 2. Data yang dibuat pengguna (tersimpan permanen di perangkat)
-
-- Akun pengguna (`userBox` di Hive CE)
-- Profil anak (`babyBox`)
-- Jadwal imunisasi hasil generate otomatis (`vaccineScheduleBox`)
-- Catatan pertumbuhan (`growthRecordsBox`)
-- Jurnal kesehatan & KIPI (`healthJournalsBox`)
-- Skor kuis (`educationQuizScoresBox`)
-
-### 3. Akun simulasi (rekomendasi untuk demo)
-
-Karena tidak ada akun bawaan, buat akun berikut saat registrasi agar konsisten dengan
-panduan skenario di bawah:
-
-| Field | Nilai |
-|-------|-------|
-| Nama | `Siti Rahma` |
-| Email | `ibu.siti@mail.com` |
-| No. HP | `081234567890` |
-| Kota | `Jakarta Selatan` |
-| Password | `password123` |
-| Nama anak | `Ahmad Rayyan` (jenis kelamin **Laki-laki**) |
-
-> **Tips:** isi **Tanggal Lahir** anak sekitar **3 bulan yang lalu** agar status imunisasi
-> menunjukkan campuran **Selesai / Terjadwal / Terlewat** — lebih menarik saat didemokan.
-
-### 4. Reset data
-
-Ingin kembali ke kondisi bersih? Cukup **uninstall aplikasi** dari perangkat/emulator
-(semua data Hive CE & `SharedPreferences` ikut terhapus), lalu `flutter run` kembali.
-
----
-
-## 🎬 Skenario Simulasi Demo
-
-Ikuti lima skenario berikut untuk mencoba seluruh fitur utama secara berurutan.
-
-### Skenario 1 — Onboarding, Registrasi & Pendaftaran Anak
-
-1. Buka aplikasi → animasi **Splash** → masuk ke **Onboarding**.
-2. Geser 3 slide onboarding → ketuk **Mulai Sekarang**.
-3. Ketuk **Daftar Akun Baru** → isi form registrasi (lihat [akun simulasi](#3-akun-simulasi-rekomendasi-untuk-demo)).
-4. Setelah daftar, isi form **Tambah Profil Anak**: nama `Ahmad Rayyan`, tanggal lahir ±3 bulan lalu, jenis kelamin Laki-laki.
-5. Ketuk **Simpan** → sistem otomatis men-generate **13 jadwal imunisasi** untuk anak tersebut.
-6. Anda mendarat di **Dashboard**: header menyapa nama anak, menampilkan usia, dan kartu vaksin berikutnya.
-
-### Skenario 2 — Pelaksanaan Imunisasi & Pencatatan KIPI
-
-1. Dari Dashboard, ketuk kartu **Next Vaccine** atau buka tab **Kalender**.
-2. Perhatikan marker status: 🟢 selesai, 🔵 terjadwal, 🔴 terlewat.
-3. Ketuk salah satu jadwal (mis. `DPT-HB-Hib 1`) → halaman **Detail Vaksin**.
-4. Ketuk **Simpan & Selesaikan Imunisasi**.
-5. Isi form KIPI: suhu `38.2` °C, pilih chip gejala `Demam` & `Rewel`, tulis catatan.
-6. Simpan → status vaksin berubah menjadi **Selesai** dan entri **Jurnal Kesehatan** baru otomatis terbuat & terhubung.
-7. Buka tab **Profil → Jurnal Sehat** (atau menu jurnal) untuk memverifikasi catatan tersebut.
-
-### Skenario 3 — Pemantauan Tumbuh Kembang & Grafik WHO
-
-1. Dari Dashboard, buka menu **Tumbuh Kembang**.
-2. Lihat grafik interaktif `fl_chart` beserta garis referensi median WHO.
-3. Ketuk ikon **+** di AppBar → form pengukuran.
-4. Masukkan data, mis. Berat `6.5` kg, Tinggi `62` cm, Lingkar Kepala `41` cm.
-5. Simpan → titik data baru langsung muncul di grafik, dan ringkasan di Dashboard ikut ter-update.
-
-### Skenario 4 — Konsultasi ImuniBot & Direktori Faskes
-
-1. Buka tab **ImuniBot**.
-2. Ketuk salah satu *suggested question*, mis. `Demam setelah imunisasi apakah normal?`.
-3. Perhatikan animasi *typing indicator* sebelum bot membalas.
-4. Coba ketik pertanyaan bebas, mis. `apa itu vaksin campak?`.
-5. Pindah ke tab **Faskes**: uji toggle **Daftar ↔ Peta (OpenStreetMap)**.
-6. Ketuk salah satu faskes → *bottom sheet* detail dengan opsi **Telepon** / **Navigasi** (Maps).
-
-### Skenario 5 — Manajemen Profil, Multi-Anak & Cascade Delete
-
-1. Buka tab **Profil**.
-2. Lihat daftar anak → ketuk **+ Tambah Bayi** untuk mendaftarkan anak kedua, mis. `Aisyah`.
-3. Ketuk **Aktifkan** pada profil Aisyah.
-4. Buka Dashboard: seluruh jadwal & grafik otomatis beralih ke data Aisyah (bayi aktif).
-5. Buka detail anak → ketuk **Hapus Profil Anak** → muncul dialog konfirmasi.
-6. Konfirmasi: profil terhapus dan seluruh data turunannya (jadwal, pertumbuhan, jurnal) ikut terhapus **secara berantai (cascade delete)**, tanpa meninggalkan data yatim.
-7. Ketuk **Keluar (Logout)** → sesi dibersihkan, kembali ke Login. Data anak tetap tersimpan dan tersedia saat login kembali.
+Status sinkronisasi ditampilkan di layar **Profil → Status Sinkronisasi**:
+`Tersinkron`, `Menyinkronkan…`, `Menunggu koneksi`, atau `Mode Offline`.
 
 ---
 
@@ -241,76 +173,398 @@ Ikuti lima skenario berikut untuk mencoba seluruh fitur utama secara berurutan.
 
 ```text
 lib/
-├─ app/                 # root widget, router (GoRouter), tema (warna/tipografi)
-├─ core/                # konstanta, service (Hive/sesi/notifikasi), util, error
-├─ features/            # fitur-fitur aplikasi (lihat daftar di bawah)
-├─ injection/           # registri dependency injection (Riverpod providers)
-├─ widgets/             # 10 komponen UI global yang dipakai lintas fitur
-├─ main.dart            # bootstrap: Hive → timezone → notifikasi → ProviderScope
+├─ app/                  # root widget, router, tema terang/gelap
+├─ core/
+│  ├─ constants/         # konstanta aplikasi, jadwal vaksin, referensi WHO
+│  ├─ env/               # konfigurasi environment & emulator
+│  ├─ errors/            # Failure domain
+│  ├─ firebase/          # bootstrap & validasi konfigurasi Firebase
+│  ├─ firestore/         # recursive delete
+│  ├─ network/           # Dio client, cache REST, network info
+│  ├─ services/          # sesi, notifikasi, foto, FCM
+│  ├─ sync/              # outbox, sinkronisasi, migrasi, status
+│  └─ utils/             # usia, format tanggal, helper notifikasi
+├─ features/
+│  ├─ auth/              # onboarding, login, register, pengaturan
+│  ├─ baby_profile/      # profil anak & bayi aktif
+│  ├─ dashboard/         # beranda
+│  ├─ immunization/      # jadwal, kalender, timeline, detail vaksin
+│  ├─ growth/            # pertumbuhan & grafik WHO
+│  ├─ health_journal/    # jurnal kesehatan & KIPI
+│  ├─ education/         # artikel, video, kuis
+│  ├─ faskes/            # direktori faskes & peta
+│  └─ chatbot/           # ImuniBot
+├─ injection/            # registry dependency injection Riverpod
+├─ widgets/              # komponen UI global
+├─ main.dart
 └─ hive_registrar.g.dart
 
-test/                   # unit & widget test
-.github/workflows/      # pipeline CI (analyze + test)
+backend/
+├─ api/                  # REST API Node.js/Express
+│  ├─ src/routes/        # education, faskes, chatbot
+│  ├─ src/middleware/    # verifikasi Firebase ID token
+│  ├─ src/data/          # konten edukasi & faskes
+│  └─ scripts/           # build helper
+├─ reminders/            # pengirim FCM via GitHub Actions
+├─ tests/rules/          # pengujian Firestore rules
+├─ firestore.rules
+├─ firestore.indexes.json
+└─ firebase.json
+
+test/                    # unit & widget test
+docs/                    # ADR, auth/session, sync conventions
+.github/workflows/       # CI & pengingat FCM
 ```
 
-Daftar fitur di `lib/features/`:
+Setiap fitur domain mengikuti pemisahan:
 
 ```text
-auth/           # onboarding, login/register, pengaturan & profil
-baby_profile/   # CRUD profil anak, bayi aktif
-dashboard/      # layar beranda
-immunization/   # jadwal, kalender, timeline, detail vaksin + KIPI
-growth/         # grafik pertumbuhan & input pengukuran
-health_journal/ # jurnal kesehatan & KIPI
-education/      # artikel, video, kuis (mock)
-faskes/         # direktori faskes + peta (mock)
-chatbot/        # ImuniBot (mock)
-```
-
-Setiap fitur domain mengikuti **Clean Architecture** ringan:
-
-```text
-data/         → model Hive, datasource, implementasi repository
+data/         → datasource, model, mapper, repository implementation
 domain/       → entity, kontrak repository, use case
-presentation/ → provider Riverpod, screen, widget
+presentation/ → provider, screen, widget
 ```
-
-### Model data (Hive CE)
-
-| Model | typeId | Relasi |
-|-------|--------|--------|
-| `UserModel` | 0 | — |
-| `BabyModel` | 1 | `userId` → `UserModel` |
-| `VaccineScheduleModel` | 2 | `babyId` → `BabyModel` |
-| `GrowthRecordModel` | 3 | `babyId` → `BabyModel` |
-| `HealthJournalModel` | 4 | `babyId` → `BabyModel`, `vaccineScheduleId` → `VaccineScheduleModel` (opsional) |
-| `QuizScoreModel` | 5 | `quizId` (konten mock) |
 
 ---
 
-## 📝 Catatan Implementasi
+## 🗃️ Model Data & Skema Cloud
 
-- **Notifikasi**: pengingat dijadwalkan di level OS (`zonedSchedule`). Bila izin *exact alarm*
-  ditolak (umum di Android 12+), aplikasi otomatis memakai mode *inexact* agar pengingat
-  tetap terkirim. Status `TERLEWAT` dihitung saat data dibaca (`VaccineStatus.effective`),
-  sehingga tidak memerlukan background task harian.
-- **`html` di-pin ke `0.15.6`** lewat `dependency_overrides` karena `flutter_html` `3.0.0`
-  belum kompatibel dengan `html` ≥ `0.15.7`. Jangan hapus pin ini sebelum upstream diperbaiki.
-- **Data edukasi, faskes, dan chatbot masih mock (hardcoded)** — belum terhubung ke API.
-- **Peta** membutuhkan koneksi internet untuk memuat ubin OpenStreetMap.
-- **Versi aplikasi** disamakan manual antara `pubspec.yaml` dan `AppConstants.appVersion`.
+### Data lokal (Hive CE)
+
+| Model | typeId | Keterangan |
+|---|---|---|
+| `UserModel` | 0 | Profil akun |
+| `BabyModel` | 1 | Profil anak (`userId`) |
+| `VaccineScheduleModel` | 2 | Jadwal imunisasi (`babyId`) |
+| `GrowthRecordModel` | 3 | Pengukuran pertumbuhan (`babyId`) |
+| `HealthJournalModel` | 4 | Jurnal kesehatan (`babyId`, `vaccineScheduleId`) |
+| `QuizScoreModel` | 5 | Skor & riwayat kuis |
+| `SyncOperationModel` | 6 | Operasi outbox sinkronisasi |
+
+### Struktur Firestore
+
+```text
+users/{uid}
+├─ namaLengkap, email, nomorTelepon, lokasiKota
+├─ createdAt, updatedAt, schemaVersion
+│
+├─ babies/{babyId}
+│  ├─ babyId, userId, namaAnak, tanggalLahir, jenisKelamin
+│  ├─ createdAt, updatedAt, schemaVersion
+│  ├─ vaccineSchedules/{scheduleId}
+│  ├─ growthRecords/{recordId}
+│  └─ healthJournals/{journalId}
+│
+├─ quizScores/{quizId}
+├─ devices/{fcmToken}
+└─ syncMeta/main
+```
+
+Semua dokumen menggunakan ID entitas yang sudah ada sehingga penulisan bersifat idempoten.
+
+---
+
+## 📋 Prasyarat
+
+- **Flutter SDK stable** (Dart sesuai `pubspec.yaml`).
+- **JDK 17** untuk desugaring `flutter_local_notifications`.
+- **Android SDK** dan emulator Android 8.0+ atau perangkat fisik.
+- iOS: **Xcode** + CocoaPods (macOS).
+- **Node.js 20** dan npm untuk backend.
+- Akun Firebase dengan Authentication (email/password) dan Cloud Firestore aktif.
+
+Cek instalasi:
+
+```bash
+flutter --version
+flutter doctor
+node --version
+```
+
+---
+
+## 🚀 Setup & Menjalankan
+
+### 1. Clone & dependensi
+
+```bash
+git clone https://github.com/iyeppp/imuniKita.git
+cd imuniKita
+flutter pub get
+```
+
+### 2. Konfigurasi Firebase
+
+File konfigurasi Firebase tidak di-commit karena berisi API key. Generate secara lokal:
+
+```bash
+dart pub global activate flutterfire_cli
+firebase login
+dart pub global run flutterfire_cli:flutterfire configure \
+  -p imunikita-dev-f --platforms=android,ios,web
+```
+
+File yang dihasilkan:
+
+- `lib/firebase_options.dart`
+- `android/app/google-services.json`
+- `ios/Runner/GoogleService-Info.plist`
+- `web/firebase-messaging-sw.js`
+
+Deploy Firestore rules dari folder `backend/`:
+
+```bash
+firebase deploy --only firestore:rules --project imunikita-dev-f
+```
+
+### 3. Backend lokal (opsional)
+
+```bash
+cd backend/api
+npm ci
+cp .env.example .env
+```
+
+Isi `.env`:
+
+```env
+PORT=3000
+FIREBASE_PROJECT_ID=imunikita-dev-f
+GOOGLE_APPLICATION_CREDENTIALS=./service-account.json
+DEEPSEEK_API_KEY=...
+```
+
+Jalankan:
+
+```bash
+npm run dev
+```
+
+Cek health:
+
+```bash
+curl http://localhost:3000/healthz
+```
+
+### 4. Jalankan aplikasi
+
+Default build mengarah ke emulator Android `http://10.0.2.2:3000`.
+
+```bash
+flutter run
+```
+
+Untuk backend Railway atau perangkat fisik:
+
+```bash
+flutter run \
+  --dart-define=API_BASE_URL=https://<domain-backend-anda>
+```
+
+Emulator Firebase:
+
+```bash
+flutter run --dart-define=USE_EMULATOR=true
+```
+
+> Gunakan URL **HTTPS** tanpa trailing slash untuk perangkat fisik.
+
+---
+
+## 📦 Build & Distribusi
+
+### Debug APK
+
+```bash
+flutter build apk --debug \
+  --dart-define=API_BASE_URL=https://<domain-backend-anda>
+```
+
+### Release APK
+
+```bash
+flutter build apk --release \
+  --dart-define=API_BASE_URL=https://<domain-backend-anda>
+```
+
+### App Bundle
+
+```bash
+flutter build appbundle --release \
+  --dart-define=API_BASE_URL=https://<domain-backend-anda>
+```
+
+### Push notification (opsional)
+
+Tambahkan:
+
+```bash
+--dart-define=ENABLE_PUSH=true
+```
+
+### Lokasi output
+
+```text
+build/app/outputs/flutter-apk/app-debug.apk
+build/app/outputs/flutter-apk/app-release.apk
+build/app/outputs/bundle/release/app-release.aab
+```
+
+### Signing rilis
+
+Untuk distribusi, buat `android/key.properties` dan keystore release. Jika file tersebut belum ada, build release memakai debug signing dan hanya cocok untuk pengujian internal.
+
+---
+
+## ☁️ Backend & Deployment
+
+Backend REST API berada di `backend/api` dan dapat dijalankan di Railway.
+
+### Konfigurasi Railway
+
+| Setting | Nilai |
+|---|---|
+| Root Directory | `backend/api` |
+| Build Command | `npm run build` |
+| Start Command | `npm start` |
+| Healthcheck Path | `/healthz` |
+| Node | 20 (`.nvmrc`) |
+
+### Environment variables
+
+| Variable | Wajib | Keterangan |
+|---|---|---|
+| `NODE_ENV` | Ya | `production` |
+| `FIREBASE_PROJECT_ID` | Ya | Project Firebase |
+| `FIREBASE_SERVICE_ACCOUNT_BASE64` | Ya | Service account Firebase dalam base64 |
+| `DEEPSEEK_API_KEY` | Opsional | Tanpa ini ImuniBot memakai fallback kata kunci |
+| `ALLOWED_ORIGINS` | Opsional | Origin web yang diizinkan, dipisah koma |
+
+Railway menyuntikkan `PORT` secara otomatis.
+
+### Endpoint
+
+```text
+GET  /healthz
+GET  /v1/education/articles?kategori=
+GET  /v1/education/videos?kategori=
+GET  /v1/education/quizzes
+GET  /v1/faskes?kota=&tipe=
+POST /v1/chatbot/messages
+```
+
+Semua endpoint `/v1/*` memerlukan header:
+
+```http
+Authorization: Bearer <Firebase ID Token>
+```
+
+---
+
+## 📚 Data Bawaan & Konten
+
+### Data master
+
+| Data | Jumlah | Sumber |
+|---|---|---|
+| Jadwal imunisasi nasional | 13 vaksin (0–18 bulan) | `lib/core/constants/vaccine_schedule.dart` |
+| Referensi pertumbuhan WHO | BB/TB/LK, median, −2SD, +2SD | `lib/core/constants/who_growth_reference.dart` |
+
+### Konten
+
+Artikel, video, kuis, dan direktori faskes disajikan oleh REST API dan di-cache di perangkat. Versi bawaan tersedia sebagai fallback saat perangkat offline atau API tidak dapat dijangkau.
+
+### Akun
+
+Aplikasi tidak membuat akun bawaan. Pengguna membuat akun sendiri melalui registrasi Firebase Auth.
+
+### Reset data lokal
+
+Uninstall aplikasi atau hapus data aplikasi dari pengaturan perangkat. Data cloud tetap tersedia dan akan ditarik kembali saat login.
+
+---
+
+## 🎬 Alur Penggunaan
+
+### 1. Onboarding, registrasi, dan profil anak
+
+1. Buka aplikasi → splash → onboarding.
+2. Pilih **Daftar Akun Baru** dan lengkapi data.
+3. Tambahkan profil anak: nama, tanggal lahir, jenis kelamin, dan foto (opsional).
+4. Sistem membuat 13 jadwal imunisasi otomatis.
+5. Dashboard menampilkan usia anak dan vaksin berikutnya.
+
+### 2. Imunisasi dan KIPI
+
+1. Buka **Kalender** atau kartu vaksin berikutnya di Dashboard.
+2. Pilih jadwal → halaman detail vaksin.
+3. Tandai **Selesai** dan isi catatan KIPI: suhu, gejala, dan catatan.
+4. Jurnal kesehatan otomatis terhubung ke jadwal tersebut.
+5. Pengingat H-7/H-1 dibatalkan setelah vaksin selesai.
+
+### 3. Pertumbuhan
+
+1. Buka **Tumbuh Kembang**.
+2. Tambahkan pengukuran: berat, tinggi, lingkar kepala.
+3. Grafik diperbarui dan dibandingkan dengan referensi WHO.
+4. Data tersinkron ke cloud dan tersedia di perangkat lain.
+
+### 4. ImuniBot dan direktori faskes
+
+1. Buka **ImuniBot**.
+2. Ajukan pertanyaan seputar imunisasi, KIPI, MPASI, tumbuh kembang, atau faskes.
+3. ImuniBot menolak pertanyaan di luar domain kesehatan.
+4. Buka **Faskes** untuk melihat daftar/peta, menelepon, atau membuka navigasi.
+
+### 5. Multi-anak, sinkronisasi, dan logout
+
+1. Tambahkan anak kedua dari **Profil**.
+2. Pilih anak aktif; Dashboard, Kalender, Pertumbuhan, dan Jurnal mengikuti bayi aktif.
+3. Hapus anak → jadwal, pertumbuhan, dan jurnal ikut terhapus (cascade delete).
+4. Logout → sesi dan pengingat perangkat dibersihkan; data domain tetap tersimpan.
+5. Login kembali atau login di perangkat lain → data ditarik dari Firestore.
+
+---
+
+## 🧪 Pengujian & CI
+
+```bash
+flutter analyze
+flutter test
+```
+
+Backend:
+
+```bash
+cd backend/api
+npm run build
+```
+
+CI GitHub Actions menjalankan:
+
+- `flutter analyze`
+- `flutter test`
+- Pemeriksaan konfigurasi Firebase non-secret
 
 ---
 
 ## 🩺 Troubleshooting
 
 | Masalah | Solusi |
-|---------|--------|
-| Build gagal karena desugaring | Pastikan memakai **JDK 17** (`flutter doctor -v`), lalu `flutter clean` dan coba lagi |
-| Notifikasi tidak muncul | Izinkan notifikasi & *exact alarm* di pengaturan perangkat; di emulator beberapa alarm mungkin tertunda |
-| Peta kosong / tile tidak muncul | Periksa koneksi internet perangkat/emulator |
-| Error "Method not found: 'matches'" | Jangan menghapus `dependency_overrides: html: 0.15.6` di `pubspec.yaml` |
-| Perubahan model Hive tidak terbaca | Jalankan `dart run build_runner build --delete-conflicting-outputs` |
-| Ingin reset semua data | Uninstall aplikasi lalu `flutter run` kembali |
+|---|---|
+| Build gagal karena desugaring | Pastikan JDK 17, lalu `flutter clean` |
+| Notifikasi tidak muncul | Izinkan notifikasi dan exact alarm di pengaturan perangkat |
+| Peta kosong | Periksa koneksi internet untuk memuat tile OpenStreetMap |
+| Error `Method not found: 'matches'` | Jangan hapus `dependency_overrides: html: 0.15.6` |
+| Perubahan model Hive tidak terbaca | `dart run build_runner build --delete-conflicting-outputs` |
+| Chatbot 401 | Token Firebase tidak valid atau project backend berbeda |
+| Chatbot 503 | Service account Firebase belum dikonfigurasi di server |
+| Chatbot selalu fallback | `DEEPSEEK_API_KEY` kosong atau tidak valid |
+| Data tidak muncul di perangkat lain | Pastikan login akun yang sama, online, lalu tarik refresh |
+| Build Railway gagal `EBUSY` | Build Command harus `npm run build`, bukan `npm ci && npm run build` |
+| Ingin reset data | Hapus data aplikasi atau uninstall, lalu login kembali |
 
 ---
+
+## 📄 Lisensi
+
+Proyek ini dibuat untuk keperluan pengembangan aplikasi ImuniKita.
