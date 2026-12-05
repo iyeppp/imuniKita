@@ -43,6 +43,7 @@ class PushService implements IPushService {
   String? _lastSyncedToken;
   StreamSubscription<User?>? _authSubscription;
   StreamSubscription<String>? _tokenSubscription;
+  StreamSubscription<RemoteMessage>? _messageSubscription;
 
   bool get _isSupportedPlatform =>
       !kIsWeb &&
@@ -103,6 +104,13 @@ class PushService implements IPushService {
           unawaited(_registerForCurrentUser());
         }
       });
+
+      // Ketuk notifikasi FCM → detail vaksin (sama seperti jalur lokal).
+      _messageSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
+        _handleMessageTap,
+      );
+      final initialMessage = await messaging.getInitialMessage();
+      if (initialMessage != null) _handleMessageTap(initialMessage);
 
       if (FirebaseAuth.instance.currentUser != null) {
         await _registerForCurrentUser();
@@ -170,8 +178,10 @@ class PushService implements IPushService {
   Future<void> dispose() async {
     await _authSubscription?.cancel();
     await _tokenSubscription?.cancel();
+    await _messageSubscription?.cancel();
     _authSubscription = null;
     _tokenSubscription = null;
+    _messageSubscription = null;
     _initialized = false;
   }
 
@@ -223,6 +233,13 @@ class PushService implements IPushService {
       await NotificationService.cancelAllNotifications();
     } catch (_) {
       // Non-fatal: pembatalan lokal hanya relevan bila FCM aktif.
+    }
+  }
+
+  void _handleMessageTap(RemoteMessage message) {
+    final scheduleId = message.data['scheduleId'];
+    if (scheduleId is String && scheduleId.isNotEmpty) {
+      NotificationService.handleScheduleTap(scheduleId);
     }
   }
 

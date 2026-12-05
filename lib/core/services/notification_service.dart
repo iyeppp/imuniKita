@@ -66,6 +66,17 @@ class NotificationService {
           AndroidFlutterLocalNotificationsPlugin
         >();
 
+    // Buat channel di awal agar notifikasi FCM pun punya channel yang sama
+    // meski pengingat lokal tidak pernah dijadwalkan (mis. saat push aktif).
+    await android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        _channelId,
+        _channelName,
+        description: _channelDesc,
+        importance: Importance.max,
+      ),
+    );
+
     // Minta permission notifikasi (Android 13+ / API 33+)
     await android?.requestNotificationsPermission();
 
@@ -96,6 +107,17 @@ class NotificationService {
     if (scheduleId == null || scheduleId.isEmpty) return;
 
     // Router belum siap (mis. notif diterima sebelum app init) → simpan dulu.
+    if (_router == null) {
+      _pendingScheduleId = scheduleId;
+      return;
+    }
+    _navigate(scheduleId);
+  }
+
+  /// Navigasi ke detail vaksin dari data notifikasi FCM.
+  /// Router mungkin belum siap saat app dibuka dari push → antre dulu.
+  static void handleScheduleTap(String scheduleId) {
+    if (scheduleId.isEmpty) return;
     if (_router == null) {
       _pendingScheduleId = scheduleId;
       return;
