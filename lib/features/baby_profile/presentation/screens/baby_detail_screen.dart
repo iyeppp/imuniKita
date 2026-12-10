@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../../app/router/app_router.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -100,6 +103,19 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
   bool _menyimpan = false;
   bool _menghapus = false;
 
+  /// Foto baru dari galeri (path cache image_picker), belum disimpan.
+  String? _fotoBaru;
+
+  /// Pengguna memilih menghapus foto profil (diterapkan saat Simpan).
+  bool _hapusFoto = false;
+
+  bool get _fotoBerubah => _fotoBaru != null || _hapusFoto;
+
+  /// Foto yang ditampilkan di avatar: pratinjau pilihan baru, kosong bila
+  /// akan dihapus, atau foto tersimpan saat ini.
+  String? get _fotoTampil =>
+      _hapusFoto ? null : (_fotoBaru ?? widget.baby.fotoProfilPath);
+
   @override
   void dispose() {
     _nama.dispose();
@@ -124,6 +140,100 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
     }
   }
 
+  Future<void> _pilihFoto() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 800,
+        imageQuality: 75,
+      );
+      if (picked == null || !mounted) return;
+      setState(() {
+        _fotoBaru = picked.path;
+        _hapusFoto = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membuka galeri: $e'),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
+  /// Bottom sheet pilihan foto: ganti dari galeri, hapus, atau batalkan.
+  Future<void> _bukaOpsiFoto() async {
+    final adaFoto = _fotoTampil != null && _fotoTampil!.isNotEmpty;
+    final pilihan = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(adaFoto ? 'Ganti dari galeri' : 'Pilih dari galeri'),
+              onTap: () => Navigator.of(sheetContext).pop('galeri'),
+            ),
+            if (adaFoto)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: AppColors.error),
+                title: const Text(
+                  'Hapus foto',
+                  style: TextStyle(color: AppColors.error),
+                ),
+                onTap: () => Navigator.of(sheetContext).pop('hapus'),
+              ),
+            if (_fotoBerubah)
+              ListTile(
+                leading: const Icon(Icons.undo),
+                title: const Text('Batalkan perubahan foto'),
+                onTap: () => Navigator.of(sheetContext).pop('batal'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || pilihan == null) return;
+    switch (pilihan) {
+      case 'galeri':
+        await _pilihFoto();
+      case 'hapus':
+        setState(() {
+          _fotoBaru = null;
+          _hapusFoto = (widget.baby.fotoProfilPath ?? '').isNotEmpty;
+        });
+      case 'batal':
+        setState(() {
+          _fotoBaru = null;
+          _hapusFoto = false;
+        });
+    }
+  }
+
+  /// Terapkan perubahan foto ke entity yang akan disimpan.
+  ///
+  /// Foto baru disalin ke `<docs>/baby_photos/<babyId>.jpg`. Path-nya bisa sama
+  /// dengan foto lama, jadi cache gambar Flutter untuk path itu dibuang agar
+  /// avatar di semua layar menampilkan foto baru. Menghapus foto cukup
+  /// mengosongkan path: `BabyRepositoryImpl.updateBaby` menghapus file lamanya.
+  Future<BabyEntity> _terapkanFoto(BabyEntity baby) async {
+    if (_hapusFoto) {
+      return baby.copyWith(clearFotoProfilPath: true);
+    }
+    final baru = _fotoBaru;
+    if (baru == null) return baby;
+    final path = await ref
+        .read(photoStorageServiceProvider)
+        .savePhoto(File(baru), baby.babyId);
+    await FileImage(File(path)).evict();
+    return baby.copyWith(fotoProfilPath: path);
+  }
+
   Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -136,15 +246,14 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
     final tanggalBerubah = _tanggalLahirBerubah;
 
     try {
-      await ref
-          .read(babyNotifierProvider.notifier)
-          .updateBaby(
-            widget.baby.copyWith(
-              namaAnak: nama,
-              tanggalLahir: _tanggalLahir,
-              jenisKelamin: _jenisKelamin,
-            ),
-          );
+      final diperbarui = await _terapkanFoto(
+        widget.baby.copyWith(
+          namaAnak: nama,
+          tanggalLahir: _tanggalLahir,
+          jenisKelamin: _jenisKelamin,
+        ),
+      );
+      await ref.read(babyNotifierProvider.notifier).updateBaby(diperbarui);
 
       // Tanggal lahir berubah → seluruh jadwal imunisasi harus dihitung ulang, kalau tidak tanggal target vaksin tetap mengikuti tanggal lahir lama.
       var jumlahJadwal = 0;
@@ -277,10 +386,11 @@ class _FormKelolaBayiState extends ConsumerState<_FormKelolaBayi> {
                   padding: const EdgeInsets.all(16),
                   child: Row(
                     children: [
-                      BabyAvatar(
-                        radius: 30,
+                      _AvatarBisaDiubah(
                         name: widget.baby.namaAnak,
-                        photoPath: widget.baby.fotoProfilPath,
+                        photoPath: _fotoTampil,
+                        enabled: !sibuk,
+                        onTap: _bukaOpsiFoto,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -559,6 +669,60 @@ class _PilihanGender extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// Avatar anak yang bisa diketuk untuk mengganti atau menghapus foto profil.
+class _AvatarBisaDiubah extends StatelessWidget {
+  const _AvatarBisaDiubah({
+    required this.name,
+    required this.photoPath,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final String name;
+  final String? photoPath;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Ubah foto profil $name',
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: enabled ? onTap : null,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            BabyAvatar(radius: 30, name: name, photoPath: photoPath),
+            Positioned(
+              right: -2,
+              bottom: -2,
+              child: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: AppColors.teal,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: context.cardBackgroundColor,
+                    width: 2,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.photo_camera,
+                  size: 14,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
